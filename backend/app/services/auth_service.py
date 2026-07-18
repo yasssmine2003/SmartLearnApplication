@@ -74,3 +74,16 @@ class AuthService:
             )
 
         return self.create_token_pair(user)
+    def update_profile(self, user: User, data) -> User:
+        if data.full_name:
+            user.full_name = data.full_name
+        self.repository.update(user)  # ajoute update() dans UserRepository si absent (self.db.commit(); self.db.refresh(user); return user)
+        return user
+
+    def change_password(self, user: User, data) -> None:
+        if not verify_password(data.ancien_mot_de_passe, user.hashed_password):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ancien mot de passe incorrect.")
+        if len(data.nouveau_mot_de_passe) < 8:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le nouveau mot de passe doit faire au moins 8 caractères.")
+        user.hashed_password = hash_password(data.nouveau_mot_de_passe)
+        self.repository.update(user)

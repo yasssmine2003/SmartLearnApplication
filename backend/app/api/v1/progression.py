@@ -26,3 +26,6 @@ def get_progression(formation_id: UUID, db: Session = Depends(get_db), current_u
 def complete_cours(cours_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     ProgressionService(db).complete_cours(cours_id, current_user.id)
     return {"detail": "Cours marqué comme terminé."}
+@router.get("/mes-formations")
+def list_mes_formations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return ProgressionService(db).list_mes_formations(current_user.id)

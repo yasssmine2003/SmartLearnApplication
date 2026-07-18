@@ -34,3 +34,13 @@ def refresh(data: TokenRefreshRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserRead)
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+from app.schemas.user import ProfileUpdate, PasswordChange
+
+@router.patch("/me", response_model=UserRead)
+def update_my_profile(data: ProfileUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return AuthService(db).update_profile(current_user, data)
+
+
+@router.patch("/me/password", status_code=204)
+def change_my_password(data: PasswordChange, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    AuthService(db).change_password(current_user, data)

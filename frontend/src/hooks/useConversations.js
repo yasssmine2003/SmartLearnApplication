@@ -35,3 +35,29 @@ export function useStartConversation() {
     mutationFn: (formationId) => conversationService.start(formationId),
   });
 }
+export function useStartConversationAsFormateur() {
+  return useMutation({
+    mutationFn: ({ formationId, apprenantId }) => conversationService.startAsFormateur(formationId, apprenantId),
+  });
+}
+export function useSendFile(conversationId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ formData, onProgress }) => conversationService.uploadFile(conversationId, formData, onProgress),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["messages", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
+    },
+  });
+}
+
+export function useSendZoom(conversationId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (url) => conversationService.sendZoom(conversationId, url),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["messages", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
+    },
+  });
+}

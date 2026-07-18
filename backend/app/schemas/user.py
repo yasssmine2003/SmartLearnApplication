@@ -43,3 +43,10 @@ class PaginatedUsers(BaseModel):
     total: int
     skip: int
     limit: int
+class ProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+
+
+class PasswordChange(BaseModel):
+    ancien_mot_de_passe: str
+    nouveau_mot_de_passe: str

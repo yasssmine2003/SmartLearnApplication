@@ -1,15 +1,24 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useApprenantsSuivi } from "../hooks/useDashboard";
+import { useStartConversationAsFormateur } from "../hooks/useConversations";
 
 export default function MesApprenants() {
   const [search, setSearch] = useState("");
   const { data: apprenants, isLoading } = useApprenantsSuivi();
+  const startAsFormateur = useStartConversationAsFormateur();
+  const navigate = useNavigate();
 
   const filtered = (apprenants || []).filter(
     (a) =>
       a.full_name.toLowerCase().includes(search.toLowerCase()) ||
       a.formations.some((f) => f.formation_titre.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const handleContact = async (formationId, apprenantId) => {
+    const res = await startAsFormateur.mutateAsync({ formationId, apprenantId });
+    navigate(`/messagerie?conversation=${res.data.id}`);
+  };
 
   return (
     <div>
@@ -84,6 +93,14 @@ export default function MesApprenants() {
                     >
                       {f.termine_le ? "✅ Terminé" : "En cours"}
                     </span>
+
+                    <button
+                      onClick={() => handleContact(f.formation_id, a.user_id)}
+                      disabled={startAsFormateur.isPending}
+                      className="text-xs font-bold text-sky disabled:opacity-50"
+                    >
+                      💬 Contacter
+                    </button>
                   </div>
                 ))}
               </div>

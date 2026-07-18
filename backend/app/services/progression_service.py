@@ -117,3 +117,6 @@ class ProgressionService:
             inscription.completed_at = datetime.now(timezone.utc)
 
         self.repository.update_inscription(inscription)
+    def list_mes_formations(self, user_id):
+        rows = self.repository.list_mes_formations(user_id)
+        return [{"id": r[0], "titre": r[1]} for r in rows]

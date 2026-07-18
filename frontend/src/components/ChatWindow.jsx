@@ -1,13 +1,28 @@
 import { useState, useEffect, useRef } from "react";
-import { useMessages, useSendMessage } from "../hooks/useConversations";
+import { useMessages, useSendMessage, useSendFile, useSendZoom } from "../hooks/useConversations";
 import { useAuthStore } from "../store/authStore";
+import { conversationService } from "../services/conversationService";
+
+function formatSize(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
+}
 
 export default function ChatWindow({ conversationId }) {
   const currentUser = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const { data: messages, isLoading } = useMessages(conversationId);
   const sendMessage = useSendMessage(conversationId);
+  const sendFile = useSendFile(conversationId);
+  const sendZoom = useSendZoom(conversationId);
+
   const [input, setInput] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(null);
+  const [showZoomModal, setShowZoomModal] = useState(false);
+  const [zoomUrl, setZoomUrl] = useState("");
   const endRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -21,24 +36,91 @@ export default function ChatWindow({ conversationId }) {
     await sendMessage.mutateAsync(text);
   };
 
+  const handleFile = async (file) => {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("file", file);
+    await sendFile.mutateAsync({ formData, onProgress: setUploadProgress });
+    setUploadProgress(null);
+  };
+
+  const submitZoom = async (e) => {
+    e.preventDefault();
+    if (!zoomUrl.trim()) return;
+    await sendZoom.mutateAsync(zoomUrl.trim());
+    setZoomUrl("");
+    setShowZoomModal(false);
+  };
+
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col relative">
       <div className="flex-1 overflow-y-auto p-5 space-y-3">
         {isLoading ? (
           <div className="text-center text-ink-faint text-sm">Chargement...</div>
+        ) : !messages?.length ? (
+          <div className="text-center text-ink-faint text-sm py-10">
+            Aucun message. Dis bonjour ! 👋
+          </div>
         ) : (
-          messages?.map((m) => {
+          messages.map((m) => {
             const isMine = m.sender_id === currentUser?.id;
             return (
               <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm ${
-                    isMine
-                      ? "bg-sky text-white rounded-tr-md"
-                      : "bg-slate-100 text-ink rounded-tl-md"
+                  className={`max-w-[72%] rounded-2xl px-4 py-2.5 text-sm ${
+                    isMine ? "bg-sky text-white rounded-tr-md" : "bg-slate-100 text-ink rounded-tl-md"
                   }`}
                 >
-                  {m.contenu}
+                  {m.type === "image" && (
+                    <a href={conversationService.downloadUrl(m.id, accessToken)} target="_blank" rel="noreferrer">
+                      <img
+                        src={conversationService.downloadUrl(m.id, accessToken)}
+                        alt={m.fichier_nom}
+                        className="rounded-lg max-w-full max-h-52 object-contain mb-1"
+                      />
+                    </a>
+                  )}
+
+                  {m.type === "fichier" && (
+                    <a
+                      href={conversationService.downloadUrl(m.id, accessToken)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 ${
+                        isMine ? "bg-white/15" : "bg-white"
+                      }`}
+                    >
+                      <span className="text-xl">📄</span>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-xs truncate">{m.fichier_nom}</div>
+                        <div className={`text-[10px] ${isMine ? "text-white/70" : "text-ink-faint"}`}>
+                          {formatSize(m.fichier_taille)}
+                        </div>
+                      </div>
+                    </a>
+                  )}
+
+                  {m.type === "zoom" && (
+                    <div className={`rounded-xl px-3 py-3 ${isMine ? "bg-white/15" : "bg-white"}`}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-lg">🎥</span>
+                        <span className="font-bold text-xs">Appel vidéo lancé</span>
+                      </div>
+                      <a
+                        href={m.contenu}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`block text-center rounded-lg py-1.5 text-xs font-bold ${
+                          isMine ? "bg-white text-sky" : "bg-sky text-white"
+                        }`}
+                      >
+                        Rejoindre l'appel →
+                      </a>
+                    </div>
+                  )}
+
+                  {m.type === "texte" && <span>{m.contenu}</span>}
+
                   <div className={`text-[10px] mt-1 ${isMine ? "text-white/70" : "text-ink-faint"}`}>
                     {new Date(m.envoye_le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                   </div>
@@ -50,7 +132,39 @@ export default function ChatWindow({ conversationId }) {
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={submit} className="flex gap-2 p-4 border-t border-slate-100">
+      {uploadProgress !== null && (
+        <div className="px-5 pb-2">
+          <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-full bg-sky rounded-full transition-all" style={{ width: `${uploadProgress}%` }} />
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={submit} className="flex gap-2 p-4 border-t border-slate-100 items-center">
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="hidden"
+          accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt"
+          onChange={(e) => handleFile(e.target.files?.[0])}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-9 h-9 rounded-full bg-slate-100 text-ink-soft flex items-center justify-center flex-shrink-0"
+          title="Joindre un fichier"
+        >
+          📎
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowZoomModal(true)}
+          className="w-9 h-9 rounded-full bg-violet/10 text-violet flex items-center justify-center flex-shrink-0"
+          title="Lancer un appel Zoom"
+        >
+          🎥
+        </button>
+
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -60,11 +174,40 @@ export default function ChatWindow({ conversationId }) {
         <button
           type="submit"
           disabled={!input.trim() || sendMessage.isPending}
-          className="bg-sky text-white rounded-xl px-5 font-bold text-sm disabled:opacity-50"
+          className="bg-sky text-white rounded-xl px-5 py-2.5 font-bold text-sm disabled:opacity-50 flex-shrink-0"
         >
           Envoyer
         </button>
       </form>
+
+      {showZoomModal && (
+        <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl p-6 w-80 shadow-xl">
+            <h3 className="font-extrabold text-ink mb-3">🎥 Lancer un appel</h3>
+            <form onSubmit={submitZoom} className="space-y-3">
+              <input
+                value={zoomUrl}
+                onChange={(e) => setZoomUrl(e.target.value)}
+                placeholder="Colle le lien Zoom/Meet ici..."
+                className="w-full border-2 border-slate-200 focus:border-violet rounded-xl px-3.5 py-2.5 text-sm outline-none"
+                autoFocus
+              />
+              <div className="flex gap-2">
+                <button type="submit" className="flex-1 bg-violet text-white rounded-xl py-2 font-bold text-sm">
+                  Partager le lien
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowZoomModal(false)}
+                  className="text-ink-faint text-sm font-bold px-3"
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

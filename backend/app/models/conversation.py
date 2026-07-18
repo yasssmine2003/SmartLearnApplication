@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Text, Boolean, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import Text, Boolean, DateTime, ForeignKey, UniqueConstraint, Enum, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID
@@ -28,14 +28,25 @@ class Conversation(Base):
         back_populates="conversation", cascade="all, delete-orphan", order_by="Message.envoye_le"
     )
 
-
+import enum
+from typing import Optional
+from sqlalchemy import Integer
+class TypeMessage(str, enum.Enum):
+    TEXTE = "texte"
+    IMAGE = "image"
+    FICHIER = "fichier"
+    ZOOM = "zoom"
 class Message(Base):
     __tablename__ = "messages"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     conversation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("conversations.id"), nullable=False)
     sender_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    contenu: Mapped[str] = mapped_column(Text, nullable=False)
+    type: Mapped[TypeMessage] = mapped_column(Enum(TypeMessage), default=TypeMessage.TEXTE)
+    contenu: Mapped[str] = mapped_column(Text, nullable=True)
+    fichier_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    fichier_nom: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    fichier_taille: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     envoye_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     lu: Mapped[bool] = mapped_column(Boolean, default=False)
 

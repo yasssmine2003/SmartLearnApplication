@@ -1,17 +1,71 @@
 import { useState } from "react";
-import { useConversationsList } from "../hooks/useConversations";
+import { useSearchParams } from "react-router-dom";
+import { useConversationsList, useStartConversation } from "../hooks/useConversations";
+import { useMesFormations } from "../hooks/useProgression";
+import { useAuthStore } from "../store/authStore";
 import ChatWindow from "../components/ChatWindow";
+
 export default function Messagerie() {
+  const [searchParams] = useSearchParams();
+  const user = useAuthStore((state) => state.user);
   const { data: conversations, isLoading } = useConversationsList();
-  const [activeId, setActiveId] = useState(null);
+  const [activeId, setActiveId] = useState(searchParams.get("conversation") || null);
+
+  const { data: mesFormations } = useMesFormations();
+  const startConversation = useStartConversation();
+  const [showNewConv, setShowNewConv] = useState(false);
+
+  const handleStart = async (formationId) => {
+    const res = await startConversation.mutateAsync(formationId);
+    setActiveId(res.data.id);
+    setShowNewConv(false);
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 h-[calc(100vh-140px)]">
       {/* Liste des conversations */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-slate-100">
-          <h2 className="font-extrabold text-ink">💬 Messagerie</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="font-extrabold text-ink">💬 Messagerie</h2>
+          </div>
+
+          {user?.role === "apprenant" && (
+            <div className="relative mt-1.5">
+              <button
+                onClick={() => setShowNewConv((s) => !s)}
+                className="text-xs font-bold text-sky"
+              >
+                + Nouvelle conversation
+              </button>
+              {showNewConv && (
+                <div className="absolute left-0 top-6 w-64 bg-white rounded-xl shadow-lg border border-slate-100 z-50 max-h-60 overflow-y-auto">
+                  {!mesFormations?.length ? (
+                    <div className="p-3 text-xs text-ink-faint">Aucune formation suivie.</div>
+                  ) : (
+                    mesFormations.map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => handleStart(f.id)}
+                        disabled={startConversation.isPending}
+                        className="w-full text-left px-3.5 py-2.5 text-sm hover:bg-slate-50 border-b border-slate-50 last:border-0 disabled:opacity-50"
+                      >
+                        {f.titre}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {user?.role === "formateur" && (
+            <p className="text-xs text-ink-faint mt-1.5">
+              Démarre une discussion depuis « Mes apprenants »
+            </p>
+          )}
         </div>
+
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="p-6 text-center text-ink-faint text-sm">Chargement...</div>

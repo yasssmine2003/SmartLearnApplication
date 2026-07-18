@@ -26,3 +26,9 @@ export function useCompleteCours(formationId) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["progression", formationId] }),
   });
 }
+export function useMesFormations() {
+  return useQuery({
+    queryKey: ["mes-formations"],
+    queryFn: () => progressionService.mesFormations().then((res) => res.data),
+  });
+}

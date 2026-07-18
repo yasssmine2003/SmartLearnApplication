@@ -60,3 +60,11 @@ class ProgressionRepository:
         self.db.commit()
         self.db.refresh(progression)
         return progression
+    def list_mes_formations(self, user_id):
+        from app.models.formation import Formation
+        return (
+        self.db.query(Formation.id, Formation.titre)
+        .join(Inscription, Inscription.formation_id == Formation.id)
+        .filter(Inscription.user_id == user_id)
+        .all()
+    )

@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --font-body: "Nunito", sans-serif;
+
+  --color-sky: #3B7FF5;
+  --color-sky-dark: #1D4ED8;
+  --color-violet: #8B5CF6;
+  --color-violet-dark: #6D28D9;
+  --color-orange: #F97316;
+  --color-orange-dark: #C2410C;
+  --color-green: #22C55E;
+  --color-green-dark: #16A34A;
+  --color-amber: #F59E0B;
+  --color-pink: #EC4899;
+  --color-red: #EF4444;
+
+  --color-ink: #1E293B;
+  --color-ink-soft: #64748B;
+  --color-ink-faint: #9CA3AF;
+  --color-page: #F0F7FF;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-page);
+  color: var(--color-ink);
+}

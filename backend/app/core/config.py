@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "CNIPE LMS"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
-
+    
     # Base de données
     DATABASE_URL: str
 
@@ -19,7 +19,14 @@ class Settings(BaseSettings):
     # CORS
     FRONTEND_URL: str = "http://localhost:5173"
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # === Groq ===
+    GROQ_API_KEY: str | None = None
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"          # important pour éviter l'erreur
+    )
 
 
 settings = Settings()

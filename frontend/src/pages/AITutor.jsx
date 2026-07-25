@@ -278,56 +278,56 @@ export default function AITutor() {
               </div>
             )}
 
-            {allMessages.map((m, i) => (
-              <div
-                key={m.id || i}
-                className={`flex items-end gap-3 max-w-[82%] ${
-                  m.role === "user"
-                    ? "self-end flex-row-reverse"
-                    : m.role === "system"
-                    ? "self-center"
-                    : "self-start"
-                }`}
-              >
-                {m.role !== "system" && (
-                  <div
-                    className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-base shadow-md ring-2 ring-white ${
-                      m.role === "ai"
-                        ? "bg-gradient-to-br from-violet to-purple-500"
-                        : "bg-gradient-to-br from-ocean to-sky"
-                    }`}
-                  >
-                    {m.role === "ai" ? "🤖" : "🦊"}
-                  </div>
-                )}
+{allMessages.map((m, i) => (
+  <div
+    key={m.id || i}
+    className={`flex items-end gap-3 max-w-[82%] ${
+      m.role === "user"
+        ? "self-end flex-row-reverse"
+        : m.role === "system"
+        ? "self-center"
+        : "self-start"
+    }`}
+  >
+    {m.role !== "system" && (
+      <div
+        className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-base shadow-md ring-2 ring-white ${
+          m.role === "ai"
+            ? "bg-gradient-to-br from-violet to-purple-500"
+            : "bg-gradient-to-br from-ocean to-sky"
+        }`}
+      >
+        {m.role === "ai" ? "🤖" : "🦊"}
+      </div>
+    )}
 
-                <div className="flex flex-col gap-1">
-                  {m.role !== "system" && (
-                    <span
-                      className={`text-[11px] font-bold ml-1 ${
-                        m.role === "ai" ? "text-violet" : "text-ocean"
-                      }`}
-                    >
-                      {m.role === "ai" ? "Nova" : "Toi"}
-                    </span>
-                  )}
+    <div className="flex flex-col gap-1">
+      {m.role !== "system" && (
+        <span
+          className={`text-[11px] font-bold ml-1 ${
+            m.role === "ai" ? "text-violet" : "text-ocean"
+          }`}
+        >
+          {m.role === "ai" ? "Nova" : "Toi"}
+        </span>
+      )}
 
-                  <div
-                    className={`px-5 py-3.5 text-sm font-semibold rounded-[20px] ${
-                      m.role === "system"
-                        ? "bg-gradient-to-r from-violet/10 to-violet/5 text-violet-dark text-xs text-center rounded-2xl shadow-sm"
-                        : m.role === "user"
-                        ? "bg-gradient-to-br from-ocean to-sky text-white rounded-br-sm shadow-lg"
-                        : m.error
-                        ? "bg-gradient-to-br from-red-50 to-red-100 text-red border border-red/20 rounded-bl-sm"
-                        : "bg-white border border-gray-100 text-ink rounded-bl-sm shadow-md"
-                    }`}
-                  >
-                    {m.text}
-                  </div>
-                </div>
-              </div>
-            ))}
+      <div
+        className={`px-5 py-3.5 text-sm font-semibold rounded-[20px] whitespace-pre-wrap ${
+          m.role === "system"
+            ? "bg-gradient-to-r from-violet/10 to-violet/5 text-violet-dark text-xs text-center rounded-2xl shadow-sm"
+            : m.role === "user"
+            ? "bg-gradient-to-br from-ocean to-sky text-white rounded-br-sm shadow-lg"
+            : m.error
+            ? "bg-gradient-to-br from-red-50 to-red-100 text-red border border-red/20 rounded-bl-sm"
+            : "bg-white border border-gray-100 text-ink rounded-bl-sm shadow-md"
+        }`}
+      >
+        {m.text}
+      </div>
+    </div>
+  </div>
+))}
 
             {sending && (
               <div className="flex items-end gap-3 self-start max-w-[82%]">

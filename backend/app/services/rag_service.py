@@ -11,9 +11,15 @@ from fastapi import HTTPException, UploadFile, status
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_ollama import ChatOllama, OllamaEmbeddings
+from langchain_ollama import OllamaEmbeddings
+from langchain_groq import ChatGroq
 
-from app.core.rag_config import EMBEDDING_MODEL, LLM_MODEL, OLLAMA_BASE_URL
+from app.core.rag_config import (
+    EMBEDDING_MODEL,
+    LLM_MODEL,
+    OLLAMA_BASE_URL,
+    GROQ_API_KEY,
+)
 from app.models.formation import TypeRessource
 from app.models.progression import Inscription
 from app.models.user import User, UserRole
@@ -31,11 +37,73 @@ class RAGService:
         self.storage = storage
         self.ingestion_service = IngestionService(db, storage)
         self.chat_repository = ChatIARepository(db)
-        
+
         self.prompts = RAGPrompts()
-        
-        self.embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL, base_url=OLLAMA_BASE_URL)
-        self.llm = ChatOllama(model=LLM_MODEL, base_url=OLLAMA_BASE_URL, temperature=0.3)
+
+        # Embeddings restent sur Ollama
+        self.embeddings = OllamaEmbeddings(
+            model=EMBEDDING_MODEL,
+            base_url=OLLAMA_BASE_URL,
+        )
+
+        # LLM passe sur Groq
+        self.llm = ChatGroq(
+            model=LLM_MODEL,
+            api_key=GROQ_API_KEY,
+            temperature=0.3,
+        )
+
+    # -------------------------------------------------------------------------
+    # Méthodes de formatage (NOUVEAU)
+    # -------------------------------------------------------------------------
+
+    def _formater_resume(self, texte: str) -> str:
+        """
+        Force un formatage aéré et lisible pour les résumés.
+        Transforme un texte collé en liste bien espacée.
+        """
+        texte = texte.strip()
+
+        # Découpe sur les numéros (1. 2. 3. ...)
+        parties = re.split(r'(?=\d+\.\s)', texte)
+
+        if len(parties) <= 1:
+            # Fallback : découpe sur les phrases
+            phrases = re.split(r'(?<=[.!?])\s+', texte)
+            lignes = []
+            for i, p in enumerate(phrases, 1):
+                p = p.strip()
+                if p:
+                    lignes.append(f"{i}. {p}")
+            return "\n\n".join(lignes)
+
+        resultat = []
+        for partie in parties:
+            partie = partie.strip()
+            if not partie:
+                continue
+            resultat.append(partie)
+
+        return "\n\n".join(resultat)
+
+    def _formater_reponse_chat(self, texte: str) -> str:
+        """
+        Améliore le formatage des réponses de chat.
+        Ajoute des sauts de ligne autour des listes numérotées et à puces.
+        """
+        if not texte:
+            return texte
+
+        # Ajoute des sauts de ligne avant les numéros (1. 2. 3.)
+        texte = re.sub(r'(?<!\n)(\d+\.\s)', r'\n\n\1', texte)
+
+        # Ajoute des sauts de ligne avant les puces (• ou -)
+        texte = re.sub(r'(?<!\n)([•\-]\s)', r'\n\n\1', texte)
+
+        # Nettoie les sauts de ligne excessifs
+        texte = re.sub(r'\n{3,}', '\n\n', texte)
+
+        return texte.strip()
 
     # -------------------------------------------------------------------------
     # Méthodes principales
@@ -45,11 +113,17 @@ class RAGService:
         if current_user.role == UserRole.APPRENANT:
             inscription = (
                 self.db.query(Inscription)
-                .filter(Inscription.user_id == current_user.id, Inscription.formation_id == formation_id)
+                .filter(
+                    Inscription.user_id == current_user.id,
+                    Inscription.formation_id == formation_id,
+                )
                 .first()
             )
             if not inscription:
-                raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu dois être inscrit à cette formation.")
+                raise HTTPException(
+                    status.HTTP_403_FORBIDDEN,
+                    "Tu dois être inscrit à cette formation.",
+                )
 
         if not self.ingestion_service.is_ready(formation_id):
             raise HTTPException(
@@ -58,7 +132,11 @@ class RAGService:
             )
 
         index_path = self.ingestion_service._get_index_path(formation_id)
-        vectorstore = FAISS.load_local(str(index_path), self.embeddings, allow_dangerous_deserialization=True)
+        vectorstore = FAISS.load_local(
+            str(index_path),
+            self.embeddings,
+            allow_dangerous_deserialization=True,
+        )
 
         relevant_chunks = vectorstore.similarity_search(question, k=4)
         context = "\n\n".join(
@@ -72,35 +150,49 @@ class RAGService:
 
         sources = list({c.metadata.get("source_titre", "") for c in relevant_chunks})
 
-        return {"reponse": response.content, "sources": sources}
+        # Formatage forcé
+        reponse_formatee = self._formater_reponse_chat(response.content)
+
+        return {"reponse": reponse_formatee, "sources": sources}
 
     def resume_cours(self, cours_id, current_user) -> dict:
         cours = FormationRepository(self.db).get_cours(cours_id)
         if not cours:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Cours introuvable.")
 
-        formation = cours.module.formation
+        formation = cours.chapitre.module.formation
         if current_user.role == UserRole.APPRENANT:
             inscription = (
                 self.db.query(Inscription)
-                .filter(Inscription.user_id == current_user.id, Inscription.formation_id == formation.id)
+                .filter(
+                    Inscription.user_id == current_user.id,
+                    Inscription.formation_id == formation.id,
+                )
                 .first()
             )
             if not inscription:
-                raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu dois être inscrit à cette formation.")
+                raise HTTPException(
+                    status.HTTP_403_FORBIDDEN,
+                    "Tu dois être inscrit à cette formation.",
+                )
         elif current_user.role != UserRole.ADMIN and formation.formateur_id != current_user.id:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Accès refusé.")
 
         textes = []
         for ressource in cours.ressources:
             if ressource.type == TypeRessource.PDF and ressource.chemin_stockage:
-                full_path = self.ingestion_service.storage.get_absolute_path(ressource.chemin_stockage)
+                full_path = self.ingestion_service.storage.get_absolute_path(
+                    ressource.chemin_stockage
+                )
                 if full_path.exists():
                     pages = PyPDFLoader(str(full_path)).load()
                     textes.extend(p.page_content for p in pages)
 
         if not textes:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Aucun PDF trouvé pour ce cours.")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Aucun PDF trouvé pour ce cours.",
+            )
 
         contenu = "\n\n".join(textes)[:8000]
 
@@ -108,27 +200,38 @@ class RAGService:
         chain = prompt | self.llm
         response = chain.invoke({"contenu": contenu})
 
-        return {"resume": response.content}
+        # Formatage forcé (le plus important)
+        resume_formate = self._formater_resume(response.content)
+
+        return {"resume": resume_formate}
 
     def generate_quiz(self, cours_id, nb_questions: int, current_user) -> list[dict]:
         cours = FormationRepository(self.db).get_cours(cours_id)
         if not cours:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Cours introuvable.")
 
-        formation = cours.module.formation
+        formation = cours.chapitre.module.formation
         if current_user.role != UserRole.ADMIN and formation.formateur_id != current_user.id:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul le formateur propriétaire peut générer un quiz.")
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Seul le formateur propriétaire peut générer un quiz.",
+            )
 
         textes = []
         for ressource in cours.ressources:
             if ressource.type == TypeRessource.PDF and ressource.chemin_stockage:
-                full_path = self.ingestion_service.storage.get_absolute_path(ressource.chemin_stockage)
+                full_path = self.ingestion_service.storage.get_absolute_path(
+                    ressource.chemin_stockage
+                )
                 if full_path.exists():
                     pages = PyPDFLoader(str(full_path)).load()
                     textes.extend(p.page_content for p in pages)
 
         if not textes:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Aucun PDF trouvé pour ce cours.")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Aucun PDF trouvé pour ce cours.",
+            )
 
         contenu = "\n\n".join(textes)[:6000]
         nb_questions = max(1, min(nb_questions, 10))
@@ -150,35 +253,59 @@ class RAGService:
 
         try:
             reader = pypdf.PdfReader(BytesIO(contenu))
-            texte = "\n\n".join(page.extract_text() or "" for page in reader.pages).strip()
+            texte = "\n\n".join(
+                page.extract_text() or "" for page in reader.pages
+            ).strip()
             if not texte:
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Impossible d'extraire du texte de ce PDF.")
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    "Impossible d'extraire du texte de ce PDF.",
+                )
             return texte[:15000]
         except Exception as e:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Erreur lecture PDF : {str(e)}")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"Erreur lecture PDF : {str(e)}",
+            )
 
     def chat_libre(self, question: str, contexte: str | None = None) -> dict:
         if contexte:
-            contexte_instruction = f"Base ta réponse sur ce contexte si pertinent :\n{contexte[:6000]}"
+            contexte_instruction = (
+                f"Base ta réponse sur ce contexte si pertinent :\n{contexte[:6000]}"
+            )
         else:
-            contexte_instruction = "Réponds avec tes connaissances générales, de façon simple et sûre pour un enfant."
+            contexte_instruction = (
+                "Réponds avec tes connaissances générales, de façon simple et sûre pour un enfant."
+            )
 
         prompt = ChatPromptTemplate.from_template(self.prompts.CHAT_LIBRE_PROMPT)
         chain = prompt | self.llm
-        response = chain.invoke({"contexte_instruction": contexte_instruction, "question": question})
-        return {"reponse": response.content}
+        response = chain.invoke(
+            {"contexte_instruction": contexte_instruction, "question": question}
+        )
+
+        # Formatage forcé
+        reponse_formatee = self._formater_reponse_chat(response.content)
+
+        return {"reponse": reponse_formatee}
 
     def resumer_texte(self, texte: str) -> dict:
         prompt = ChatPromptTemplate.from_template(self.prompts.RESUME_TEXTE_PROMPT)
         chain = prompt | self.llm
         response = chain.invoke({"texte": texte[:8000]})
-        return {"resume": response.content}
+
+        # Formatage forcé
+        resume_formate = self._formater_resume(response.content)
+
+        return {"resume": resume_formate}
 
     def generer_quiz_depuis_texte(self, texte: str, nb_questions: int) -> list[dict]:
         nb_questions = max(1, min(nb_questions, 10))
         prompt = ChatPromptTemplate.from_template(self.prompts.QUIZ_PROMPT)
         chain = prompt | self.llm
-        response = chain.invoke({"contenu": texte[:6000], "nb_questions": nb_questions})
+        response = chain.invoke(
+            {"contenu": texte[:6000], "nb_questions": nb_questions}
+        )
         return self._parse_quiz_response(response.content, nb_questions)
 
     def _parse_quiz_response(self, raw_response: str, nb_questions: int) -> list[dict]:
@@ -194,7 +321,7 @@ class RAGService:
         try:
             questions = json.loads(raw_text)
         except json.JSONDecodeError:
-            json_match = re.search(r'\[\s*\{.*\}\s*\]', raw_text, re.DOTALL)
+            json_match = re.search(r"\[\s*\{.*\}\s*\]", raw_text, re.DOTALL)
             if json_match:
                 try:
                     questions = json.loads(json_match.group(0))
@@ -206,7 +333,7 @@ class RAGService:
         if not questions or not isinstance(questions, list):
             raise HTTPException(
                 status.HTTP_502_BAD_GATEWAY,
-                "Nova n'a pas réussi à générer un quiz valide. Réessaie."
+                "Nova n'a pas réussi à générer un quiz valide. Réessaie.",
             )
 
         questions_valides = []
@@ -225,7 +352,7 @@ class RAGService:
         if not questions_valides:
             raise HTTPException(
                 status.HTTP_502_BAD_GATEWAY,
-                "Aucune question valide générée. Réessaie."
+                "Aucune question valide générée. Réessaie.",
             )
 
         return questions_valides[:nb_questions]
@@ -234,13 +361,14 @@ class RAGService:
     # Correction de quiz
     # -------------------------------------------------------------------------
 
-    def corriger_quiz(self, questions: list[dict], reponses_utilisateur: list[int]) -> dict:
-        """
-        questions: liste des questions générées par Nova
-        reponses_utilisateur: liste des indices choisis par l'utilisateur (ex: [2, 0, 1, ...])
-        """
+    def corriger_quiz(
+        self, questions: list[dict], reponses_utilisateur: list[int]
+    ) -> dict:
         if len(questions) != len(reponses_utilisateur):
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Nombre de réponses incorrect.")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Nombre de réponses incorrect.",
+            )
 
         score = 0
         corrections = []
@@ -252,15 +380,17 @@ class RAGService:
             if est_correct:
                 score += 1
 
-            corrections.append({
-                "numero": i + 1,
-                "texte": q["texte"],
-                "choix": q["choix"],
-                "reponse_utilisateur": reponse_user,
-                "reponse_correcte": reponse_correcte,
-                "est_correct": est_correct,
-                "explication": q.get("explication", ""),
-            })
+            corrections.append(
+                {
+                    "numero": i + 1,
+                    "texte": q["texte"],
+                    "choix": q["choix"],
+                    "reponse_utilisateur": reponse_user,
+                    "reponse_correcte": reponse_correcte,
+                    "est_correct": est_correct,
+                    "explication": q.get("explication", ""),
+                }
+            )
 
         pourcentage = round((score / len(questions)) * 100, 1)
 
@@ -285,71 +415,101 @@ class RAGService:
     def _format_historique(self, messages) -> str:
         if not messages:
             return "(Aucun échange précédent — c'est le début de la conversation.)"
-        
+
         lignes = []
         for m in messages:
             prefixe = "Enfant" if m.role == RoleMessageIA.USER else "Nova"
             lignes.append(f"{prefixe} : {m.contenu}")
         return "\n\n".join(lignes)
 
-    def send_session_message(self, session_id, question: str, contexte: str | None, current_user) -> dict:
+    def send_session_message(
+        self, session_id, question: str, contexte: str | None, current_user
+    ) -> dict:
         """Envoie un message avec historique + contexte RAG si disponible."""
         session = self.chat_repository.get_session(session_id)
         if not session:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable.")
         if session.user_id != current_user.id:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "Cette session ne t'appartient pas.")
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Cette session ne t'appartient pas.",
+            )
 
         # Récupération de l'historique
-        historique_messages = self.chat_repository.get_recent_messages(session_id, limit=12)
+        historique_messages = self.chat_repository.get_recent_messages(
+            session_id, limit=12
+        )
         historique_texte = self._format_historique(historique_messages)
 
         # Construction du contexte
-        contexte_instruction = "Réponds avec tes connaissances générales, de façon simple et sûre pour un enfant."
+        contexte_instruction = (
+            "Réponds avec tes connaissances générales, de façon simple et sûre pour un enfant."
+        )
         sources = []
 
         if session.formation_id and self.ingestion_service.is_ready(session.formation_id):
             try:
-                index_path = self.ingestion_service._get_index_path(session.formation_id)
-                vectorstore = FAISS.load_local(str(index_path), self.embeddings, allow_dangerous_deserialization=True)
+                index_path = self.ingestion_service._get_index_path(
+                    session.formation_id
+                )
+                vectorstore = FAISS.load_local(
+                    str(index_path),
+                    self.embeddings,
+                    allow_dangerous_deserialization=True,
+                )
                 relevant_chunks = vectorstore.similarity_search(question, k=4)
                 contenu_rag = "\n\n".join(c.page_content for c in relevant_chunks)
-                contexte_instruction = f"Base ta réponse sur ce contexte issu des cours si pertinent :\n{contenu_rag[:6000]}"
-                sources = list({c.metadata.get("source_titre", "") for c in relevant_chunks})
+                contexte_instruction = (
+                    f"Base ta réponse sur ce contexte issu des cours si pertinent :\n{contenu_rag[:6000]}"
+                )
+                sources = list(
+                    {c.metadata.get("source_titre", "") for c in relevant_chunks}
+                )
             except Exception:
-                # Si le RAG échoue, on continue en mode chat général
                 pass
 
         elif contexte:
-            contexte_instruction = f"Base ta réponse sur ce contexte si pertinent :\n{contexte[:6000]}"
+            contexte_instruction = (
+                f"Base ta réponse sur ce contexte si pertinent :\n{contexte[:6000]}"
+            )
 
         # Génération de la réponse
-        prompt = ChatPromptTemplate.from_template(self.prompts.CHAT_AVEC_HISTORIQUE_PROMPT)
+        prompt = ChatPromptTemplate.from_template(
+            self.prompts.CHAT_AVEC_HISTORIQUE_PROMPT
+        )
         chain = prompt | self.llm
-        
-        try:
-            response = chain.invoke({
-                "contexte_instruction": contexte_instruction,
-                "historique": historique_texte,
-                "question": question,
-            })
-        except Exception as e:
-            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"Erreur lors de la génération : {str(e)}")
 
-        # Sauvegarde dans l'historique
+        try:
+            response = chain.invoke(
+                {
+                    "contexte_instruction": contexte_instruction,
+                    "historique": historique_texte,
+                    "question": question,
+                }
+            )
+        except Exception as e:
+            raise HTTPException(
+                status.HTTP_500_INTERNAL_SERVER_ERROR,
+                f"Erreur lors de la génération : {str(e)}",
+            )
+
+        # Formatage forcé
+        reponse_formatee = self._formater_reponse_chat(response.content)
+
+        # Sauvegarde dans l'historique (on sauvegarde la version formatée)
         self.chat_repository.add_message(session_id, RoleMessageIA.USER, question)
         assistant_message = self.chat_repository.add_message(
-            session_id, 
-            RoleMessageIA.ASSISTANT, 
-            response.content
+            session_id,
+            RoleMessageIA.ASSISTANT,
+            reponse_formatee,
         )
-        
+
         # Mise à jour du titre si session vide
         self.chat_repository.set_titre_if_empty(session, question)
 
         return {
-            "reponse": response.content,
+            "reponse": reponse_formatee,
             "sources": sources,
             "message_id": assistant_message.id,
-            "historique_longueur": len(historique_messages) + 2
+            "historique_longueur": len(historique_messages) + 2,
         }

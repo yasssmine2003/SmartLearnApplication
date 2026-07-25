@@ -22,10 +22,9 @@ class RessourceService:
         self.formation_repository = FormationRepository(db)
 
     def _check_ownership(self, cours, current_user: User):
-        formation = cours.module.formation
+        formation = cours.chapitre.module.formation   # ← était cours.module.formation
         if current_user.role != UserRole.ADMIN and formation.formateur_id != current_user.id:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Vous n'êtes pas propriétaire de cette formation.")
-
     def _validate_file(self, file: UploadFile, type_ressource: TypeRessource):
         extension = Path(file.filename).suffix.lower()
 

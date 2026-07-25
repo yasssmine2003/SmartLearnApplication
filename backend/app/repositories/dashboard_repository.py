@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.agence import Agence
 from app.models.user import User, UserRole
-from app.models.formation import Formation, StatutFormation, Module, Cours
+from app.models.formation import Formation, StatutFormation, Module, Cours, Chapitre
 from app.models.progression import Inscription, CoursProgression
 from app.models.certificat import Certificat
 from app.models.activite import Activite, Soumission, TypeActivite
@@ -90,14 +90,14 @@ class DashboardRepository:
         for user_id, full_name, email, f_id, f_titre, progression, started_at, completed_at in rows:
             total_cours = (
                 self.db.query(func.count(Cours.id))
-                .join(Module, Cours.module_id == Module.id)
+                .join(Chapitre, Cours.chapitre_id == Chapitre.id)
                 .filter(Module.formation_id == f_id)
                 .scalar()
             )
             cours_completes = (
                 self.db.query(func.count(CoursProgression.id))
                 .join(Cours, CoursProgression.cours_id == Cours.id)
-                .join(Module, Cours.module_id == Module.id)
+                .join(Chapitre, Cours.chapitre_id == Chapitre.id)
                 .filter(
                     Module.formation_id == f_id,
                     CoursProgression.user_id == user_id,
@@ -109,7 +109,7 @@ class DashboardRepository:
                 self.db.query(func.avg(Soumission.score))
                 .join(Activite, Soumission.activite_id == Activite.id)
                 .join(Cours, Activite.cours_id == Cours.id)
-                .join(Module, Cours.module_id == Module.id)
+                .join(Chapitre, Cours.chapitre_id == Chapitre.id)
                 .filter(
                     Module.formation_id == f_id,
                     Soumission.user_id == user_id,

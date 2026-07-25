@@ -42,9 +42,11 @@ class Module(Base):
     formation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("formations.id"), nullable=False)
 
     formation: Mapped["Formation"] = relationship(back_populates="modules")
-    cours: Mapped[list["Cours"]] = relationship(
-        back_populates="module", cascade="all, delete-orphan", order_by="Cours.ordre"
+    chapitres: Mapped[list["Chapitre"]] = relationship(
+        back_populates="module", cascade="all, delete-orphan", order_by="Chapitre.ordre"
     )
+    # ⚠️ L'ancienne relation directe `cours` est RETIRÉE d'ici — un Cours dépend
+    # maintenant d'un Chapitre, plus directement d'un Module.
 
 
 class Cours(Base):
@@ -54,9 +56,9 @@ class Cours(Base):
     titre: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=True)
     ordre: Mapped[int] = mapped_column(Integer, default=0)
-    module_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("modules.id"), nullable=False)
+    chapitre_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("chapitres.id"), nullable=False)
 
-    module: Mapped["Module"] = relationship(back_populates="cours")
+    chapitre: Mapped["Chapitre"] = relationship(back_populates="cours")
     ressources: Mapped[list["Ressource"]] = relationship(back_populates="cours", cascade="all, delete-orphan")
     activites: Mapped[list["Activite"]] = relationship(back_populates="cours", cascade="all, delete-orphan")
 
@@ -93,3 +95,16 @@ class Ressource(Base):
 
     cours: Mapped["Cours"] = relationship(back_populates="ressources")
     uploaded_by: Mapped["User"] = relationship()
+
+class Chapitre(Base):
+    __tablename__ = "chapitres"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    titre: Mapped[str] = mapped_column(String(255), nullable=False)
+    ordre: Mapped[int] = mapped_column(Integer, default=0)
+    module_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("modules.id"), nullable=False)
+
+    module: Mapped["Module"] = relationship(back_populates="chapitres")
+    cours: Mapped[list["Cours"]] = relationship(
+        back_populates="chapitre", cascade="all, delete-orphan", order_by="Cours.ordre"
+    )

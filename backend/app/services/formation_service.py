@@ -3,11 +3,11 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models.formation import Formation, Module, Cours, Ressource, StatutFormation
+from app.models.formation import Formation, Module, Cours, Ressource, StatutFormation, Chapitre
 from app.models.user import User, UserRole
 from app.repositories.formation_repository import FormationRepository
 from app.schemas.formation import (
-    FormationCreate, FormationUpdate, ModuleCreate, CoursCreate, RessourceCreate,
+    FormationCreate, FormationUpdate, ModuleCreate, CoursCreate, RessourceCreate,ChapitreCreate
 )
 
 # Transitions de statut autorisées (machine à états)
@@ -82,12 +82,12 @@ class FormationService:
         return self.repository.add_module(module)
 
     # ─── Cours ───
-    def add_cours(self, module_id: UUID, data: CoursCreate, current_user: User) -> Cours:
-        module = self.repository.get_module(module_id)
-        if not module:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Module introuvable.")
-        self._check_ownership(module.formation, current_user)
-        cours = Cours(**data.model_dump(), module_id=module_id)
+    def add_cours(self, chapitre_id: UUID, data: CoursCreate, current_user: User) -> Cours:
+        chapitre = self.repository.get_chapitre(chapitre_id)
+        if not chapitre:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Chapitre introuvable.")
+        self._check_ownership(chapitre.module.formation, current_user)   # ← chemin mis à jour
+        cours = Cours(**data.model_dump(), chapitre_id=chapitre_id)       # ← chapitre_id, plus module_id
         return self.repository.add_cours(cours)
 
     # ─── Ressource ───
@@ -98,3 +98,11 @@ class FormationService:
         self._check_ownership(cours.module.formation, current_user)
         ressource = Ressource(**data.model_dump(), cours_id=cours_id)
         return self.repository.add_ressource(ressource)
+    #------Chapitre--------
+    def add_chapitre(self, module_id: UUID, data: ChapitreCreate, current_user: User) -> Chapitre:
+        module = self.repository.get_module(module_id)
+        if not module:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Module introuvable.")
+        self._check_ownership(module.formation, current_user)
+        chapitre = Chapitre(**data.model_dump(), module_id=module_id)
+        return self.repository.add_chapitre(chapitre)

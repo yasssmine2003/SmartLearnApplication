@@ -7,7 +7,7 @@ from app.models.certificat import Certificat
 from app.models.activite import Soumission, Activite, TypeActivite
 from app.models.formation import Cours, Module
 from app.models.user import User, UserRole
-from app.models.formation import Formation
+from app.models.formation import Formation,Chapitre
 
 class CertificatRepository:
     def __init__(self, db: Session):
@@ -36,12 +36,16 @@ class CertificatRepository:
         """Moyenne des scores obtenus par l'utilisateur sur tous les quiz de la formation.
         Ne prend en compte que la MEILLEURE tentative par quiz (l'apprenant peut réessayer)."""
         quiz_ids = (
-            self.db.query(Activite.id)
-            .join(Cours, Activite.cours_id == Cours.id)
-            .join(Module, Cours.module_id == Module.id)
-            .filter(Module.formation_id == formation_id, Activite.type == TypeActivite.QUIZ)
-            .all()
-        )
+        self.db.query(Activite.id)
+    .join(Cours, Activite.cours_id == Cours.id)
+    .join(Chapitre, Cours.chapitre_id == Chapitre.id)
+    .join(Module, Chapitre.module_id == Module.id)
+    .filter(
+        Module.formation_id == formation_id,
+        Activite.type == TypeActivite.QUIZ
+    )
+    .all()
+)
         quiz_ids = [q[0] for q in quiz_ids]
         if not quiz_ids:
             return None  # pas de quiz dans cette formation → pas de condition de score

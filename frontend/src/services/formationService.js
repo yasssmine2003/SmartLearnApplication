@@ -9,6 +9,7 @@ export const formationService = {
   publish: (id) => api.post(`/api/v1/formations/${id}/publish`),
   archive: (id) => api.post(`/api/v1/formations/${id}/archive`),
   addModule: (formationId, payload) => api.post(`/api/v1/formations/${formationId}/modules`, payload),
-  addCours: (moduleId, payload) => api.post(`/api/v1/modules/${moduleId}/cours`, payload),
   addRessource: (coursId, payload) => api.post(`/api/v1/cours/${coursId}/ressources`, payload),
+  addChapitre: (moduleId, payload) => api.post(`/api/v1/modules/${moduleId}/chapitres`, payload),
+  addCours: (chapitreId, payload) => api.post(`/api/v1/chapitres/${chapitreId}/cours`, payload),
 };

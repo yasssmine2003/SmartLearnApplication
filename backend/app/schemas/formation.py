@@ -54,9 +54,22 @@ class ActiviteBrief(BaseModel):
 class CoursRead(CoursBase):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
-    module_id: uuid.UUID
+    chapitre_id: uuid.UUID        
     ressources: list[RessourceRead] = []
     activites: list[ActiviteBrief] = []  
+#-----chapitre---------
+class ChapitreBase(BaseModel):
+    titre: str
+    ordre: int = 0
+
+class ChapitreCreate(ChapitreBase):
+    pass
+
+class ChapitreRead(ChapitreBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    module_id: uuid.UUID
+    cours: list[CoursRead] = []
 
 
 # ─── Module ───
@@ -68,12 +81,12 @@ class ModuleBase(BaseModel):
 class ModuleCreate(ModuleBase):
     pass
 
-
 class ModuleRead(ModuleBase):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     formation_id: uuid.UUID
-    cours: list[CoursRead] = []
+    chapitres: list[ChapitreRead] = [] 
+
 
 
 # ─── Formation ───
@@ -101,3 +114,6 @@ class FormationRead(FormationBase):
 
 class FormationDetail(FormationRead):
     modules: list[ModuleRead] = []
+
+
+

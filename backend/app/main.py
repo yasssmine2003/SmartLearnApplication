@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.api.v1 import auth, users, agences,formations,progression,activites,certificats,dashboard,ressources, conversations,notifications
+from app.api.v1 import auth, users, agences,formations,progression,activites,certificats,dashboard,ressources, conversations,notifications,tuteur_ia,evaluations
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -27,6 +27,8 @@ app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(ressources.router, prefix="/api/v1")
 app.include_router(conversations.router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(tuteur_ia.router, prefix="/api/v1")
+app.include_router(evaluations.router, prefix="/api/v1")
 @app.get("/health")
 def health_check():
     return {"status": "ok", "app": settings.APP_NAME}

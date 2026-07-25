@@ -19,6 +19,14 @@
   --color-ink-soft: #64748B;
   --color-ink-faint: #9CA3AF;
   --color-page: #F0F7FF;
+
+  /* Couleurs du chatbot */
+  --color-lav: #A78BFA;
+  --color-lav-light: #EDE9FE;
+  --color-ocean: #3B82F6;
+  --color-ocean-light: #DBEAFE;
+  --color-ocean-dark: #1D4ED8;
+  --color-cream: #FEF9E7;
 }
 
 body {

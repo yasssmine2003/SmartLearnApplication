@@ -11,6 +11,7 @@ import Agences from "./pages/Agences";
 import AgenceDetail from "./pages/AgenceDetail";
 import Courses from "./pages/Courses";
 import FormationDetail from "./pages/FormationDetail";
+import CoursPlayer from "./pages/CoursPlayer";
 import Profile from "./pages/Profile";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./layouts/AppLayout";
@@ -19,6 +20,8 @@ import RoleRoute from "./components/RoleRoute";
 import Certificats from "./pages/Certificats";
 import MesApprenants from "./pages/MesApprenants";
 import Messagerie from "./pages/Messagerie";
+import EvaluationDetail from "./pages/EvaluationDetail";
+
 const queryClient = new QueryClient();
 
 function App() {
@@ -39,10 +42,12 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/courses" element={<Courses />} />
               <Route path="/courses/:id" element={<FormationDetail />} />
+              <Route path="/courses/:id/player" element={<CoursPlayer />} />
               <Route path="/activites/:id" element={<ActiviteDetail />} />
               <Route path="/certificats" element={<Certificats />} /> {}
               <Route path="/mes-apprenants" element={<MesApprenants />} />
               <Route path="/messagerie" element={<Messagerie />} />
+              <Route path="/evaluations/:id" element={<EvaluationDetail />} />
               {/* Routes réservées admin + responsable + formateur */}
               <Route element={<RoleRoute allowedRoles={["admin", "responsable", "formateur"]} />}>
                 <Route path="/agences" element={<Agences />} />

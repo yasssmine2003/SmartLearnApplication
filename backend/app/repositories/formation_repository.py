@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.formation import Formation, Module, Cours, Ressource, StatutFormation
+from app.models.formation import Formation, Module, Cours, Ressource, StatutFormation, Chapitre
 
 
 class FormationRepository:
@@ -21,13 +21,22 @@ class FormationRepository:
 
     def get_with_full_tree(self, formation_id: UUID) -> Optional[Formation]:
         return (
-            self.db.query(Formation)
-            .options(
-                joinedload(Formation.modules).joinedload(Module.cours).joinedload(Cours.ressources)
-            )
-            .filter(Formation.id == formation_id)
-            .first()
+        self.db.query(Formation)
+        .options(
+            joinedload(Formation.modules)
+            .joinedload(Module.chapitres)
+            .joinedload(Chapitre.cours)
+            .joinedload(Cours.ressources)
         )
+        .options(
+            joinedload(Formation.modules)
+            .joinedload(Module.chapitres)
+            .joinedload(Chapitre.cours)
+            .joinedload(Cours.activites)
+        )
+        .filter(Formation.id == formation_id)
+        .first()
+    )
 
     def list_all(self, skip: int, limit: int, statut: Optional[StatutFormation], formateur_id: Optional[UUID]):
         query = self.db.query(Formation)
@@ -74,3 +83,12 @@ class FormationRepository:
         self.db.commit()
         self.db.refresh(ressource)
         return ressource
+    #--- Chapitre ---
+    def get_chapitre(self, chapitre_id: UUID) -> Optional[Chapitre]:
+        return self.db.query(Chapitre).filter(Chapitre.id == chapitre_id).first()
+
+    def add_chapitre(self, chapitre: Chapitre) -> Chapitre:
+        self.db.add(chapitre)
+        self.db.commit()
+        self.db.refresh(chapitre)
+        return chapitre

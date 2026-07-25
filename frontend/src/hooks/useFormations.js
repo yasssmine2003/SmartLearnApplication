@@ -51,10 +51,17 @@ export function useAddModule(formationId) {
   });
 }
 
+export function useAddChapitre(formationId) {
+  const invalidate = useInvalidate(formationId);
+  return useMutation({
+    mutationFn: ({ moduleId, payload }) => formationService.addChapitre(moduleId, payload),
+    onSuccess: invalidate,
+  });
+}
 export function useAddCours(formationId) {
   const invalidate = useInvalidate(formationId);
   return useMutation({
-    mutationFn: ({ moduleId, payload }) => formationService.addCours(moduleId, payload),
+    mutationFn: ({ chapitreId, payload }) => formationService.addCours(chapitreId, payload),
     onSuccess: invalidate,
   });
 }

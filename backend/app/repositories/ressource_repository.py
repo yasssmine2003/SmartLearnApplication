@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.models.formation import Ressource, Cours, Module, Formation
+from app.models.formation import Ressource, Cours, Module, Formation, Chapitre
 
 
 class RessourceRepository:
@@ -29,12 +29,12 @@ class RessourceRepository:
         self.db.commit()
 
     def get_storage_path_components(self, cours_id: UUID) -> tuple[UUID, UUID, UUID]:
-        """Remonte la hiérarchie pour construire le chemin de stockage formations/{id}/modules/{id}/cours/{id}."""
         result = (
-            self.db.query(Formation.id, Module.id, Cours.id)
-            .join(Module, Module.formation_id == Formation.id)
-            .join(Cours, Cours.module_id == Module.id)
-            .filter(Cours.id == cours_id)
-            .first()
-        )
-        return result  # (formation_id, module_id, cours_id) ou None
+        self.db.query(Formation.id, Module.id, Cours.id)
+        .join(Module, Module.formation_id == Formation.id)
+        .join(Chapitre, Chapitre.module_id == Module.id)      # ← jointure ajoutée
+        .join(Cours, Cours.chapitre_id == Chapitre.id)         # ← changé (était Cours.module_id == Module.id)
+        .filter(Cours.id == cours_id)
+        .first()
+    )
+        return result

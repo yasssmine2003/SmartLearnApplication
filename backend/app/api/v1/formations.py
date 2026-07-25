@@ -12,7 +12,7 @@ from app.schemas.formation import (
     ModuleCreate, ModuleRead, CoursCreate, CoursRead,
 )
 from app.services.formation_service import FormationService
-
+from app.schemas.formation import ChapitreCreate, ChapitreRead
 router = APIRouter(tags=["Formations"])
 
 
@@ -70,9 +70,13 @@ def delete_formation(formation_id: UUID, db: Session = Depends(get_db), current_
              dependencies=[Depends(require_role(UserRole.FORMATEUR, UserRole.ADMIN))])
 def add_module(formation_id: UUID, data: ModuleCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return FormationService(db).add_module(formation_id, data, current_user)
-
-
-@router.post("/modules/{module_id}/cours", response_model=CoursRead, status_code=201,
+@router.post("/modules/{module_id}/chapitres", response_model=ChapitreRead, status_code=201,
              dependencies=[Depends(require_role(UserRole.FORMATEUR, UserRole.ADMIN))])
-def add_cours(module_id: UUID, data: CoursCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return FormationService(db).add_cours(module_id, data, current_user)
+def add_chapitre(module_id: UUID, data: ChapitreCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return FormationService(db).add_chapitre(module_id, data, current_user)
+
+
+@router.post("/chapitres/{chapitre_id}/cours", response_model=CoursRead, status_code=201,
+             dependencies=[Depends(require_role(UserRole.FORMATEUR, UserRole.ADMIN))])
+def add_cours(chapitre_id: UUID, data: CoursCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return FormationService(db).add_cours(chapitre_id, data, current_user)

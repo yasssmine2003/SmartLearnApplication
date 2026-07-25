@@ -12,11 +12,14 @@ from alembic import context
 from app.core.config import settings
 from app.database.base import Base
 from app.models.agence import Agence
+from app.models.formation import Formation, Module, Chapitre, Cours, Ressource
 from app.models.formation import Formation, Module, Cours, Ressource
 from app.models.progression import Inscription, CoursProgression
 from app.models.activite import Activite, Question, Soumission
 from app.models.certificat import Certificat
 from app.models.conversation import Conversation, Message
+from app.models.chat_ia import ChatIASession, ChatIAMessage, RoleMessageIA
+from app.models.evaluation import Evaluation, EvaluationQuestion, EvaluationSoumission
 # import de TOUS les modèles pour qu'Alembic les détecte
 # (on ajoutera les imports ici au fur et à mesure des sprints)
 # from app.models.user import User

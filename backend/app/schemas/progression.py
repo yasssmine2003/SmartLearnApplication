@@ -23,12 +23,15 @@ class CoursStatut(BaseModel):
     is_complete: bool
     is_unlocked: bool
 
-
-class ModuleProgression(BaseModel):
+class ChapitreProgression(BaseModel):
     id: uuid.UUID
     titre: str
     cours: list[CoursStatut]
 
+class ModuleProgression(BaseModel):
+    id: uuid.UUID
+    titre: str
+    chapitres: list[ChapitreProgression]   # ← remplace "cours: list[CoursStatut]"
 
 class FormationProgression(BaseModel):
     formation_id: uuid.UUID

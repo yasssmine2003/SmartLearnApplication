@@ -1,4 +1,5 @@
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
+import PageHeader from "../components/PageHeader";
 import { useAgences, useAgenceStats } from "../hooks/useAgences";
 
 export default function AgenceDetail() {
@@ -16,8 +17,16 @@ export default function AgenceDetail() {
 
   return (
     <div>
-      <h2 className="font-extrabold text-xl text-ink mb-1">🏢 {agence?.nom || "Agence"}</h2>
-      <p className="text-ink-soft text-sm mb-6">📍 {agence?.ville}</p>
+      <PageHeader
+        title={`🏢 ${agence?.nom || "Agence"}`}
+        subtitle={agence?.ville ? `📍 ${agence.ville}` : ""}
+        breadcrumbs={[
+          { label: "Agences", link: "/agences" },
+          { label: agence?.nom || "Agence" },
+        ]}
+        backTo="/agences"
+        backLabel="Agences"
+      />
 
       {isLoading ? (
         <div className="text-center py-16 text-ink-faint">Chargement des statistiques...</div>

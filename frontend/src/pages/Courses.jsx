@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFormations, useCreateFormation } from "../hooks/useFormations";
 import { useAuthStore } from "../store/authStore";
+import PageHeader from "../components/PageHeader";
+import { ChevronLeft } from "lucide-react";
 
 const STATUT_STYLES = {
   brouillon: { bg: "bg-slate-100", text: "text-ink-soft", label: "Brouillon" },
@@ -25,22 +27,23 @@ export default function Courses() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
-        <div>
-          <h2 className="font-extrabold text-xl text-ink">📚 Catalogue de formations</h2>
-          <p className="text-ink-soft text-sm mt-1">
-            {canCreate ? "Crée et gère tes formations" : "Découvre les formations disponibles"}
-          </p>
-        </div>
-        {canCreate && (
-          <button
-            onClick={() => setShowModal(true)}
-            className="bg-gradient-to-br from-sky to-violet text-white rounded-xl px-5 py-2.5 font-extrabold text-sm shadow-sm"
-          >
-            + Nouvelle formation
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="📚 Catalogue de formations"
+        subtitle={canCreate ? "Crée et gère tes formations" : "Découvre les formations disponibles"}
+        backTo="/dashboard"
+        backLabel="Tableau de bord"
+        breadcrumbs={[{ label: "Cours" }]}
+        actions={
+          canCreate ? (
+            <button
+              onClick={() => setShowModal(true)}
+              className="bg-gradient-to-br from-sky to-violet text-white rounded-xl px-5 py-2.5 font-extrabold text-sm shadow-sm"
+            >
+              + Nouvelle formation
+            </button>
+          ) : null
+        }
+      />
 
       <div className="bg-white rounded-2xl p-4 shadow-sm mb-6">
         <input

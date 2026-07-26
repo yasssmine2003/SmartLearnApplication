@@ -16,7 +16,7 @@ function timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString("fr-FR");
 }
 
-export default function AppHeader() {
+export default function AppHeader({ onMenuToggle }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -45,8 +45,23 @@ export default function AppHeader() {
   const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div className="bg-white/80 backdrop-blur border-b border-slate-100 px-7 h-14 flex items-center justify-between sticky top-0 z-40">
-      <span className="text-xs font-semibold text-ink-faint capitalize">{today}</span>
+    <div className="bg-white/80 backdrop-blur border-b border-slate-100 px-3 lg:px-7 h-14 flex items-center justify-between sticky top-0 z-40">
+      <div className="flex items-center gap-3">
+        {/* Menu hamburger mobile */}
+        <button
+          onClick={onMenuToggle}
+          className="lg:hidden w-9 h-9 rounded-xl bg-[#F0F7FF] flex items-center justify-center text-sky hover:bg-[#E8F0FE] transition"
+          aria-label="Menu de navigation"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <span className="text-xs font-semibold text-ink-faint capitalize hidden sm:block">{today}</span>
+      </div>
 
       <div className="flex items-center gap-2.5">
         <div className="relative">

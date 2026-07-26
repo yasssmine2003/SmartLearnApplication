@@ -7,19 +7,15 @@ import {
   useSessionMessages,
   useCreateSession,
   useSendSessionMessage,
+  useQuizResults,
 } from "../hooks/useTuteurIA";
+
 import { tuteurIAService } from "../services/tuteurIAService";
 
 import Mascot from "../components/Mascot";
 import MiniQuizPreview from "../components/MiniQuizPreview";
 
-// Suggestions prédéfinies
-const SUGGESTIONS = [
-  "Explique-moi ce module",
-  "Quels sont les points clés ?",
-  "Fais-moi un quiz rapide",
-  "Aide-moi à réviser",
-];
+
 
 export default function AITutor() {
   const [searchParams] = useSearchParams();
@@ -194,21 +190,70 @@ export default function AITutor() {
     }
   }, [docUploade, sending]);
 
+// ==================== MOBILE SIDEBAR TOGGLE ====================
+  const [mobileChatSidebarOpen, setMobileChatSidebarOpen] = useState(false);
+
+  // ==================== HISTORIQUE DES QUIZ ====================
+  const { data: quizResults } = useQuizResults();
+  const [showQuizHistory, setShowQuizHistory] = useState(false);
+
   // ==================== RENDU ====================
   const allMessages = useMemo(() => messages, [messages]);
 
+  // Filtre les messages qui sont des quiz résultats pour ne pas les afficher comme messages normaux
+  const filteredMessages = useMemo(() => {
+    return allMessages.filter(m => !m.text?.startsWith("[QUIZ_RESULT]"));
+  }, [allMessages]);
+
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4">
-        {/* Sidebar */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-3 h-[680px] overflow-y-auto">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
+      {/* Bouton toggle sidebar mobile */}
+      <button
+        onClick={() => setMobileChatSidebarOpen(true)}
+        className="lg:hidden flex items-center gap-1.5 text-xs font-bold text-violet mb-3 bg-white rounded-xl px-3 py-2 shadow-sm border border-slate-100"
+      >
+        ☰ Liste des conversations
+      </button>
+
+      <div className="relative grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4">
+        {/* Overlay mobile */}
+        {mobileChatSidebarOpen && (
+          <div
+            onClick={() => setMobileChatSidebarOpen(false)}
+            className="lg:hidden fixed inset-0 bg-black/30 z-30"
+          />
+        )}
+
+        {/* Sidebar conversations */}
+        <div
+          className={`
+            bg-white rounded-2xl border border-slate-100 p-3 overflow-y-auto
+            ${mobileChatSidebarOpen ? "translate-x-0" : "-translate-x-full"}
+            lg:translate-x-0
+            fixed lg:relative inset-y-0 left-0 z-40 w-[260px] lg:w-auto
+            transition-transform duration-300 ease-in-out
+            h-full lg:h-[calc(100vh-120px)] min-h-[300px]
+          `}
+        >
+          {/* Header sidebar mobile */}
+          <div className="flex items-center justify-between lg:hidden mb-2 pb-2 border-b border-slate-100">
+            <span className="font-extrabold text-sm text-ink">Conversations</span>
+            <button
+              onClick={() => setMobileChatSidebarOpen(false)}
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-ink-faint hover:bg-slate-100"
+            >
+              ✕
+            </button>
+          </div>
+
           <button
-            onClick={nouvelleConversation}
+            onClick={() => { nouvelleConversation(); setMobileChatSidebarOpen(false); }}
             className="w-full bg-violet/10 text-violet font-bold text-xs rounded-xl py-2.5 mb-3 hover:bg-violet/20 transition-colors"
           >
             + Nouvelle conversation
           </button>
 
+          {/* Sections de conversations */}
           {!sessions?.length ? (
             <p className="text-[11px] text-ink-faint text-center px-2 mt-4">
               Aucune conversation.
@@ -217,7 +262,7 @@ export default function AITutor() {
             sessions.map((s) => (
               <button
                 key={s.id}
-                onClick={() => ouvrirSession(s.id)}
+                onClick={() => { ouvrirSession(s.id); setMobileChatSidebarOpen(false); }}
                 className={`w-full text-left px-3 py-2.5 rounded-lg text-xs mb-1 truncate transition-colors ${
                   sessionId === s.id
                     ? "bg-sky/10 text-sky-dark font-bold"
@@ -228,19 +273,76 @@ export default function AITutor() {
               </button>
             ))
           )}
+
+          {/* Séparateur */}
+          <div className="border-t border-slate-100 my-3"></div>
+
+          {/* Historique des quiz */}
+          <button
+            onClick={() => setShowQuizHistory(!showQuizHistory)}
+            className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-violet hover:bg-violet/5 transition-colors flex items-center gap-2"
+          >
+            <span>📊</span> Quiz complétés
+            {quizResults?.length > 0 && (
+              <span className="ml-auto bg-violet/10 text-violet-dark text-[10px] font-bold rounded-full px-2 py-0.5">
+                {quizResults.length}
+              </span>
+            )}
+          </button>
+
+          {showQuizHistory && (
+            <div className="mt-1 space-y-1">
+              {!quizResults?.length ? (
+                <p className="text-[11px] text-ink-faint text-center px-2 py-2">
+                  Aucun quiz complété.
+                </p>
+              ) : (
+                quizResults.map((qr, i) => (
+                  <div
+                    key={qr.session_id + "-" + i}
+                    onClick={() => {
+                      ouvrirSession(qr.session_id);
+                      setShowQuizHistory(false);
+                      setMobileChatSidebarOpen(false);
+                    }}
+                    className="px-3 py-2 rounded-lg text-xs cursor-pointer hover:bg-slate-50 transition-colors border border-slate-50"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className={qr.pourcentage >= 70 ? "text-green" : qr.pourcentage >= 50 ? "text-amber" : "text-red"}>
+                          {qr.pourcentage >= 70 ? "🟢" : qr.pourcentage >= 50 ? "🟡" : "🔴"}
+                        </span>
+                        <span className="font-bold text-ink">{qr.score}/{qr.total}</span>
+                      </div>
+                      <span className="text-[11px] font-bold text-violet">{qr.pourcentage}%</span>
+                    </div>
+                    <p className="text-[10px] text-ink-faint mt-0.5 truncate">
+                      {qr.session_titre || "Session"} • {new Date(qr.created_at).toLocaleDateString("fr-FR")}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
 
         {/* Chat principal */}
-        <div className="bg-white rounded-[24px] shadow-lg overflow-hidden flex flex-col h-[680px]">
+        <div className="bg-white rounded-[16px] sm:rounded-[24px] shadow-lg overflow-hidden flex flex-col h-[calc(100vh-140px)] lg:h-[calc(100vh-120px)] min-h-[400px]">
           {/* Header */}
-          <div className="bg-gradient-to-r from-violet to-sky text-white px-6 py-4 flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 bg-white/20 rounded-full flex items-center justify-center shadow-inner">
-                <Mascot size={30} eyeColor="#fff" mouthColor="#fff" />
+          <div className="bg-gradient-to-r from-violet to-sky text-white px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+              <button
+                onClick={() => setMobileChatSidebarOpen(true)}
+                className="lg:hidden w-8 h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0"
+              >
+                ☰
+              </button>
+              <div className="w-9 h-9 sm:w-11 sm:h-11 bg-white/20 rounded-full flex items-center justify-center shadow-inner flex-shrink-0">
+                <Mascot size={24} eyeColor="#fff" mouthColor="#fff" />
               </div>
-              <div>
-                <p className="font-extrabold">Nova, ton tuteur IA</p>
-                <p className="text-xs opacity-90 font-semibold">
+              <div className="min-w-0">
+                <p className="font-extrabold text-sm sm:text-base truncate">Nova, ton tuteur IA</p>
+                <p className="text-[10px] sm:text-xs opacity-90 font-semibold truncate">
                   Je me souviens de nos conversations
                 </p>
               </div>
@@ -250,7 +352,7 @@ export default function AITutor() {
               <select
                 value={formationId || ""}
                 onChange={(e) => setFormationId(e.target.value || null)}
-                className="bg-white/20 text-white text-xs font-bold rounded-lg px-3 py-1.5 outline-none border border-white/30 focus:border-white/50"
+                className="bg-white/20 text-white text-[10px] sm:text-xs font-bold rounded-lg px-2 sm:px-3 py-1.5 outline-none border border-white/30 focus:border-white/50 max-w-[140px] sm:max-w-none truncate"
               >
                 <option value="" className="text-ink">Chat général</option>
                 {mesFormations.map((f) => (
@@ -264,34 +366,34 @@ export default function AITutor() {
 
           {/* Statut tuteur */}
           {formationId && !statutFormation?.pret && !sessionId && (
-            <div className="bg-amber/10 text-amber text-xs font-semibold px-6 py-2 text-center">
+            <div className="bg-amber/10 text-amber text-[10px] sm:text-xs font-semibold px-4 sm:px-6 py-1.5 sm:py-2 text-center">
               Tuteur non activé pour cette formation
             </div>
           )}
 
           {/* Zone de messages */}
-          <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4 bg-gradient-to-b from-cream to-white">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-6 flex flex-col gap-3 sm:gap-4 bg-gradient-to-b from-cream to-white">
             {allMessages.length === 0 && !sending && (
-              <div className="text-center text-ink-faint text-sm py-12">
-                <div className="text-5xl mb-4">👋</div>
-                <p className="font-bold text-ink-soft">Bonjour ! Comment puis-je t'aider aujourd'hui ?</p>
+              <div className="text-center text-ink-faint text-sm py-8 sm:py-12">
+                <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">👋</div>
+                <p className="font-bold text-ink-soft text-sm sm:text-base">Bonjour ! Comment puis-je t'aider aujourd'hui ?</p>
               </div>
             )}
 
 {allMessages.map((m, i) => (
   <div
     key={m.id || i}
-    className={`flex items-end gap-3 max-w-[82%] ${
+    className={`flex items-end gap-2 sm:gap-3 max-w-[88%] sm:max-w-[82%] ${
       m.role === "user"
         ? "self-end flex-row-reverse"
         : m.role === "system"
-        ? "self-center"
+        ? "self-center max-w-full sm:max-w-[82%]"
         : "self-start"
     }`}
   >
     {m.role !== "system" && (
       <div
-        className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-base shadow-md ring-2 ring-white ${
+        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0 flex items-center justify-center text-sm sm:text-base shadow-md ring-2 ring-white ${
           m.role === "ai"
             ? "bg-gradient-to-br from-violet to-purple-500"
             : "bg-gradient-to-br from-ocean to-sky"
@@ -301,10 +403,10 @@ export default function AITutor() {
       </div>
     )}
 
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
       {m.role !== "system" && (
         <span
-          className={`text-[11px] font-bold ml-1 ${
+          className={`text-[10px] sm:text-[11px] font-bold ml-1 ${
             m.role === "ai" ? "text-violet" : "text-ocean"
           }`}
         >
@@ -313,9 +415,9 @@ export default function AITutor() {
       )}
 
       <div
-        className={`px-5 py-3.5 text-sm font-semibold rounded-[20px] whitespace-pre-wrap ${
+        className={`px-3.5 sm:px-5 py-2.5 sm:py-3.5 text-xs sm:text-sm font-semibold rounded-[16px] sm:rounded-[20px] whitespace-pre-wrap break-words ${
           m.role === "system"
-            ? "bg-gradient-to-r from-violet/10 to-violet/5 text-violet-dark text-xs text-center rounded-2xl shadow-sm"
+            ? "bg-gradient-to-r from-violet/10 to-violet/5 text-violet-dark text-[11px] sm:text-xs text-center rounded-2xl shadow-sm"
             : m.role === "user"
             ? "bg-gradient-to-br from-ocean to-sky text-white rounded-br-sm shadow-lg"
             : m.error
@@ -350,6 +452,7 @@ export default function AITutor() {
                 <MiniQuizPreview
                   questions={quizGenere}
                   onClose={() => setQuizGenere(null)}
+                  sessionId={sessionId}
                 />
               </div>
             )}
@@ -383,19 +486,8 @@ export default function AITutor() {
             </div>
           )}
 
-          {/* Suggestions */}
-          <div className="flex gap-2.5 flex-wrap px-6 pb-3">
-            {SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                onClick={() => sendMessage(suggestion)}
-                disabled={sending}
-                className="bg-white border-2 border-ocean-light text-ocean-dark px-4 py-2 rounded-full text-sm font-bold hover:bg-ocean-light/10 transition-colors"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
+          
+          
 
           {/* Input area */}
           <div className="flex items-center gap-2.5 px-5 py-4 border-t border-ocean-light/50 bg-white">

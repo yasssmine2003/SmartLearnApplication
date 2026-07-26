@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAgences, useDeleteAgence } from "../hooks/useAgences";
+import PageHeader from "../components/PageHeader";
 import AgenceFormModal from "../components/AgenceFormModal";
 
 export default function Agences() {
@@ -12,18 +13,20 @@ export default function Agences() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
-        <div>
-          <h2 className="font-extrabold text-xl text-ink">🏢 Agences CNIPE</h2>
-          <p className="text-ink-soft text-sm mt-1">Gère les agences réparties sur le territoire</p>
-        </div>
-        <button
-          onClick={() => { setEditing(null); setShowModal(true); }}
-          className="bg-gradient-to-br from-sky to-violet text-white rounded-xl px-5 py-2.5 font-extrabold text-sm shadow-sm"
-        >
-          + Nouvelle agence
-        </button>
-      </div>
+      <PageHeader
+        title="🏢 Agences CNIPE"
+        subtitle="Gère les agences réparties sur le territoire"
+        backTo="/dashboard"
+        backLabel="Tableau de bord"
+        actions={
+          <button
+            onClick={() => { setEditing(null); setShowModal(true); }}
+            className="bg-gradient-to-br from-sky to-violet text-white rounded-xl px-5 py-2.5 font-extrabold text-sm shadow-sm"
+          >
+            + Nouvelle agence
+          </button>
+        }
+      />
 
       {isLoading ? (
         <div className="text-center py-16 text-ink-faint">Chargement...</div>

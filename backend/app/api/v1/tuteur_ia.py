@@ -23,6 +23,7 @@ from fastapi import File, UploadFile
 from app.schemas.rag import (
     ExtractionPDFResponse, ChatLibreRequest, ChatResponse,
     ResumerTexteRequest, ResumeResponse, GenerateQuizTexteRequest, QuizQuestionProposee,
+    SaveQuizResultRequest, QuizResultRead,
 )
 from app.schemas.chat_ia import ChatIASessionCreate, ChatIASessionRead, ChatIAMessageRead, NewSessionMessage
 from app.repositories.chat_ia_repository import ChatIARepository
@@ -109,4 +110,27 @@ def corriger_quiz(
         questions=data.questions,
         reponses_utilisateur=data.reponses,
     )
+
     return CorrectionQuizResponse(**result)
+
+
+@router.post("/sessions/{session_id}/save-quiz-result")
+def save_quiz_result(
+    session_id: UUID,
+    data: SaveQuizResultRequest,
+    db: Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage),
+    current_user: User = Depends(get_current_user),
+):
+    """Sauvegarde le résultat d'un quiz dans l'historique de la session."""
+    return RAGService(db, storage).save_quiz_result(session_id, data, current_user)
+
+
+@router.get("/quiz-results")
+def get_quiz_results(
+    db: Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage),
+    current_user: User = Depends(get_current_user),
+):
+    """Récupère l'historique des quiz complétés par l'utilisateur."""
+    return RAGService(db, storage).get_user_quiz_results(current_user)

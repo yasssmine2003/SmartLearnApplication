@@ -57,3 +57,41 @@ class CorrectionQuizResponse(BaseModel):
     pourcentage: float
     corrections: list[CorrectionQuizItem]
     message: str
+
+
+# ─── Historique des Quiz dans le Chat IA ────────────────────────────────────
+
+class CorrectionQuizItemSimple(BaseModel):
+    """Une correction sans question_id UUID — pour stockage JSON."""
+    numero: int
+    texte: str
+    choix: list[str]
+    reponse_utilisateur: int
+    reponse_correcte: int
+    est_correct: bool
+    explication: str
+
+
+class SaveQuizResultRequest(BaseModel):
+    """Requête pour sauvegarder un résultat de quiz dans l'historique de chat."""
+    questions: list[dict]
+    reponses: list[int]
+    score: int
+    total: int
+    pourcentage: float
+    corrections: list[CorrectionQuizItemSimple]
+    message: str
+
+
+class QuizResultRead(BaseModel):
+    """Un résultat de quiz stocké dans l'historique."""
+    session_id: str
+    session_titre: str | None = None
+    created_at: str
+    questions: list[dict]
+    reponses: list[int]
+    score: int
+    total: int
+    pourcentage: float
+    corrections: list[dict]
+    message: str

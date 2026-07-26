@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApprenantsSuivi } from "../hooks/useDashboard";
 import { useStartConversationAsFormateur } from "../hooks/useConversations";
+import PageHeader from "../components/PageHeader";
 
 export default function MesApprenants() {
   const [search, setSearch] = useState("");
@@ -22,12 +23,12 @@ export default function MesApprenants() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h2 className="font-extrabold text-2xl text-ink">Mes apprenants</h2>
-        <p className="text-ink-soft text-sm mt-0.5">
-          Suivi de la progression, que l'apprenant soit connecté ou non
-        </p>
-      </div>
+<PageHeader
+        title="🎓 Mes apprenants"
+        subtitle="Suivi de la progression, que l'apprenant soit connecté ou non"
+        backTo="/dashboard"
+        backLabel="Tableau de bord"
+      />
 
       <div className="bg-white rounded-2xl p-4 border border-slate-100 mb-5">
         <input

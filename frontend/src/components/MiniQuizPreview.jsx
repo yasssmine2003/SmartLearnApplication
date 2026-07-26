@@ -1,16 +1,37 @@
-import { useState } from "react";
-import { useCorrigerQuiz } from "../hooks/useTuteurIA";
+import { useState, useEffect } from "react";
+import { useCorrigerQuiz, useSaveQuizResult } from "../hooks/useTuteurIA";
 
-export default function MiniQuizPreview({ questions, onClose }) {
+export default function MiniQuizPreview({ questions, onClose, sessionId }) {
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState(null);
   const [userAnswers, setUserAnswers] = useState([]);
   const [done, setDone] = useState(false);
   const [correction, setCorrection] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const corrigerQuiz = useCorrigerQuiz();
+  const saveQuizResult = useSaveQuizResult();
   const q = questions[current];
+
+  // Sauvegarder le résultat automatiquement après correction
+  useEffect(() => {
+    if (done && correction && sessionId && !saved) {
+      setSaved(true);
+      saveQuizResult.mutate({
+        sessionId,
+        data: {
+          questions: questions,
+          reponses: userAnswers,
+          score: correction.score,
+          total: correction.total,
+          pourcentage: correction.pourcentage,
+          corrections: correction.corrections,
+          message: correction.message,
+        },
+      });
+    }
+  }, [done, correction, sessionId, saved]);
 
   const valider = () => {
     if (selected === null) return;

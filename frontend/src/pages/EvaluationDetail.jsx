@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
+import PageHeader from "../components/PageHeader";
 import { useEvaluation, useAddEvaluationQuestion, useSubmitEvaluation } from "../hooks/useEvaluations";
 
 const TYPE_LABELS = { fin_module: "📘 Évaluation de fin de module", finale: "🏁 Évaluation finale du parcours" };
@@ -25,13 +26,21 @@ export default function EvaluationDetail() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="bg-white rounded-2xl p-6 shadow-sm mb-5">
-        <span className="bg-violet/10 text-violet-dark rounded-full px-3 py-1 text-xs font-bold">
-          {TYPE_LABELS[evaluation.type]}
-        </span>
-        <h2 className="font-extrabold text-xl text-ink mt-2">{evaluation.titre}</h2>
-        <p className="text-ink-soft text-sm mt-1">Seuil de réussite : {evaluation.seuil_reussite}%</p>
-      </div>
+      <PageHeader
+        title={`${TYPE_LABELS[evaluation.type]} · ${evaluation.titre}`}
+        subtitle={`Seuil de réussite : ${evaluation.seuil_reussite}%`}
+        breadcrumbs={
+          formationId
+            ? [
+                { label: "Cours", link: "/courses" },
+                { label: "Formation", link: `/courses/${formationId}` },
+                { label: evaluation.titre },
+              ]
+            : [{ label: "Évaluation" }]
+        }
+        backTo={formationId ? `/courses/${formationId}` : "/courses"}
+        backLabel={formationId ? "Retour à la formation" : "Retour"}
+      />
 
       {isFormateur ? (
         <QuestionsManager evaluation={evaluation} />

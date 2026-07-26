@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useConversationsList, useStartConversation } from "../hooks/useConversations";
 import { useMesFormations } from "../hooks/useProgression";
 import { useAuthStore } from "../store/authStore";
+import PageHeader from "../components/PageHeader";
 import ChatWindow from "../components/ChatWindow";
 
 export default function Messagerie() {

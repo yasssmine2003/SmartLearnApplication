@@ -20,4 +20,8 @@ export const tuteurIAService = {
     api.post(`/api/v1/tuteur-ia/sessions/${sessionId}/message`, { question, contexte }),
   corrigerQuiz: (questions, reponses) =>
     api.post("/api/v1/tuteur-ia/corriger-quiz", { questions, reponses }),
+  saveQuizResult: (sessionId, data) =>
+    api.post(`/api/v1/tuteur-ia/sessions/${sessionId}/save-quiz-result`, data),
+  getQuizResults: () =>
+    api.get("/api/v1/tuteur-ia/quiz-results"),
 };

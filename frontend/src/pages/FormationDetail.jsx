@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 
 import {
   useFormationDetail, usePublishFormation, useArchiveFormation,
   useAddModule, useAddCours, useAddChapitre,
 } from "../hooks/useFormations";
+import PageHeader from "../components/PageHeader";
 import { useProgression, useEnroll, useCompleteCours } from "../hooks/useProgression";
 import { useEligibiliteCertificat, useDownloadCertificat } from "../hooks/useCertificat";
 import { useTuteurStatus, useActiverTuteur, useResumeCours } from "../hooks/useTuteurIA";
@@ -84,16 +85,22 @@ export default function FormationDetail() {
 
   return (
     <div className="max-w-4xl">
-      {/* ─── Bandeau titre / statut / actions formateur ─── */}
+      <PageHeader
+        title={formation.titre}
+        subtitle={formation.description}
+        breadcrumbs={[
+          { label: "Cours", link: "/courses" },
+          { label: formation.titre },
+        ]}
+        backTo="/courses"
+        backLabel="Catalogue"
+      />
+      {/* ─── Bandeau statut / actions / tuteur IA ─── */}
       <div className="bg-white rounded-2xl p-6 shadow-sm mb-5">
-        <div className="flex justify-between items-start flex-wrap gap-3 mb-3">
-          <div>
-            <span className={`${statut.bg} ${statut.text} rounded-full px-3 py-1 text-xs font-bold`}>
-              {statut.label}
-            </span>
-            <h2 className="font-extrabold text-2xl text-ink mt-2">{formation.titre}</h2>
-            <p className="text-ink-soft text-sm mt-1">{formation.description}</p>
-          </div>
+        <div className="flex justify-between items-start flex-wrap gap-3">
+          <span className={`${statut.bg} ${statut.text} rounded-full px-3 py-1 text-xs font-bold`}>
+            {statut.label}
+          </span>
           {canEdit && (
             <div className="flex gap-2">
               {formation.statut === "brouillon" && (

@@ -30,6 +30,9 @@ from app.repositories.chat_ia_repository import ChatIARepository
 
 from .prompts import RAGPrompts
 
+# ─── Constante pour le préfixe des messages de résultat de quiz ───
+QUIZ_RESULT_PREFIX = "[QUIZ_RESULT]"
+
 
 class RAGService:
     def __init__(self, db, storage):
@@ -513,3 +516,66 @@ class RAGService:
             "message_id": assistant_message.id,
             "historique_longueur": len(historique_messages) + 2,
         }
+
+    # -------------------------------------------------------------------------
+    # Historique des quiz
+    # -------------------------------------------------------------------------
+
+    def save_quiz_result(self, session_id, data, current_user) -> dict:
+        """Sauvegarde un résultat de quiz comme message structuré dans la session."""
+        session = self.chat_repository.get_session(session_id)
+        if not session:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable.")
+        if session.user_id != current_user.id:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Cette session ne t'appartient pas.",
+            )
+
+        # Stocker tout le résultat sous forme de JSON dans un message préfixé
+        contenu_json = json.dumps(
+            {
+                "questions": data.questions,
+                "reponses": data.reponses,
+                "score": data.score,
+                "total": data.total,
+                "pourcentage": data.pourcentage,
+                "corrections": [c.model_dump() for c in data.corrections],
+                "message": data.message,
+            },
+            ensure_ascii=False,
+        )
+        message = self.chat_repository.add_message(
+            session_id,
+            RoleMessageIA.ASSISTANT,
+            f"{QUIZ_RESULT_PREFIX}{contenu_json}",
+        )
+
+        return {
+            "id": str(message.id),
+            "session_id": str(session_id),
+            "created_at": message.created_at.isoformat(),
+        }
+
+    def get_user_quiz_results(self, current_user) -> list[dict]:
+        """Récupère tous les résultats de quiz de l'utilisateur."""
+        sessions = self.chat_repository.list_for_user(current_user.id)
+        results = []
+
+        for session in sessions:
+            for msg in session.messages:
+                if msg.contenu.startswith(QUIZ_RESULT_PREFIX):
+                    try:
+                        data = json.loads(msg.contenu[len(QUIZ_RESULT_PREFIX):])
+                        results.append({
+                            "session_id": str(session.id),
+                            "session_titre": session.titre,
+                            "created_at": msg.created_at.isoformat(),
+                            **data,
+                        })
+                    except (json.JSONDecodeError, KeyError):
+                        continue
+
+        # Trier du plus récent au plus ancien
+        results.sort(key=lambda r: r["created_at"], reverse=True)
+        return results

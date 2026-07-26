@@ -66,6 +66,20 @@ export function useCorrigerQuiz() {
   });
 }
 
+export function useSaveQuizResult() {
+  return useMutation({
+    mutationFn: ({ sessionId, data }) =>
+      tuteurIAService.saveQuizResult(sessionId, data).then((res) => res.data),
+  });
+}
+
+export function useQuizResults() {
+  return useQuery({
+    queryKey: ["ia-quiz-results"],
+    queryFn: () => tuteurIAService.getQuizResults().then((res) => res.data),
+  });
+}
+
 export function useSendSessionMessage() {
   const qc = useQueryClient();
 

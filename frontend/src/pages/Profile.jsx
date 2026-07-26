@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/authStore";
+import PageHeader from "../components/PageHeader";
 import api from "../services/api";
 
 const ROLE_LABELS = {
@@ -56,6 +57,12 @@ export default function Profile() {
 
   return (
     <div className="max-w-2xl space-y-5">
+      <PageHeader
+        title="⚙️ Mon profil"
+        subtitle={user?.email ? `${user.email} · ${ROLE_LABELS[user?.role] || user?.role}` : ""}
+        backTo="/dashboard"
+        backLabel="Tableau de bord"
+      />
       <div className="bg-white rounded-2xl p-7 border border-slate-100">
         <div className="flex items-center gap-4 mb-6">
           <div className="w-16 h-16 bg-gradient-to-br from-green to-sky rounded-full flex items-center justify-center text-3xl">

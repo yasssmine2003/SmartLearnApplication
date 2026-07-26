@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
+import PageHeader from "../components/PageHeader";
 import {
   useActivite, useSoumissions, useAddQuestion, useSubmitActivite, useCorrectSoumission,
 } from "../hooks/useActivites";
@@ -18,13 +19,16 @@ export default function ActiviteDetail() {
 
   return (
     <div className="max-w-2xl">
-      <div className="bg-white rounded-2xl p-6 shadow-sm mb-5">
-        <span className="bg-violet/10 text-violet-dark rounded-full px-3 py-1 text-xs font-bold">
-          {TYPE_LABELS[activite.type]}
-        </span>
-        <h2 className="font-extrabold text-xl text-ink mt-2">{activite.titre}</h2>
-        {activite.consigne && <p className="text-ink-soft text-sm mt-1">{activite.consigne}</p>}
-      </div>
+      <PageHeader
+        title={`${TYPE_LABELS[activite.type]} · ${activite.titre}`}
+        subtitle={activite.consigne || ""}
+        breadcrumbs={[
+          { label: "Cours", link: "/courses" },
+          { label: "Activité" },
+        ]}
+        backTo="/courses"
+        backLabel="Cours"
+      />
 
       {isFormateur ? (
         <FormateurView activite={activite} />

@@ -24,4 +24,8 @@ export const tuteurIAService = {
     api.post(`/api/v1/tuteur-ia/sessions/${sessionId}/save-quiz-result`, data),
   getQuizResults: () =>
     api.get("/api/v1/tuteur-ia/quiz-results"),
+  renameSession: (sessionId, titre) =>
+    api.patch(`/api/v1/tuteur-ia/sessions/${sessionId}`, { titre }),
+  deleteSession: (sessionId) =>
+    api.delete(`/api/v1/tuteur-ia/sessions/${sessionId}`),
 };

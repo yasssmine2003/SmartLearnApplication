@@ -25,7 +25,7 @@ from app.schemas.rag import (
     ResumerTexteRequest, ResumeResponse, GenerateQuizTexteRequest, QuizQuestionProposee,
     SaveQuizResultRequest, QuizResultRead,
 )
-from app.schemas.chat_ia import ChatIASessionCreate, ChatIASessionRead, ChatIAMessageRead, NewSessionMessage
+from app.schemas.chat_ia import ChatIASessionCreate, ChatIASessionRead, ChatIAMessageRead, NewSessionMessage, ChatIASessionRename
 from app.repositories.chat_ia_repository import ChatIARepository
 
 router = APIRouter(prefix="/tuteur-ia", tags=["Tuteur IA"])
@@ -134,3 +134,26 @@ def get_quiz_results(
 ):
     """Récupère l'historique des quiz complétés par l'utilisateur."""
     return RAGService(db, storage).get_user_quiz_results(current_user)
+@router.patch("/sessions/{session_id}", response_model=ChatIASessionRead)
+def rename_session(
+    session_id: UUID,
+    data: ChatIASessionRename,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    repo = ChatIARepository(db)
+    session = repo.get_session(session_id)
+    if not session or session.user_id != current_user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable.")
+    return repo.update_titre(session, data.titre)
+@router.delete("/sessions/{session_id}", status_code=204)
+def delete_session(
+    session_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    repo = ChatIARepository(db)
+    session = repo.get_session(session_id)
+    if not session or session.user_id != current_user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable.")
+    repo.delete_session(session)

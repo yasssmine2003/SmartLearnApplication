@@ -8,14 +8,14 @@ import {
   useCreateSession,
   useSendSessionMessage,
   useQuizResults,
+  useRenameSession,
+  useDeleteSession,
 } from "../hooks/useTuteurIA";
 
 import { tuteurIAService } from "../services/tuteurIAService";
 
 import Mascot from "../components/Mascot";
 import MiniQuizPreview from "../components/MiniQuizPreview";
-
-
 
 export default function AITutor() {
   const [searchParams] = useSearchParams();
@@ -25,7 +25,7 @@ export default function AITutor() {
   // États principaux
   const [formationId, setFormationId] = useState(searchParams.get("formation") || null);
   const [sessionId, setSessionId] = useState(null);
-  const [messages, setMessages] = useState([]); // messages persistés + temporaires
+  const [messages, setMessages] = useState([]);
   const [docUploade, setDocUploade] = useState(null);
   const [quizGenere, setQuizGenere] = useState(null);
 
@@ -33,6 +33,10 @@ export default function AITutor() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [mobileChatSidebarOpen, setMobileChatSidebarOpen] = useState(false);
+  const [showQuizHistory, setShowQuizHistory] = useState(false);
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [editTitre, setEditTitre] = useState("");
 
   const fileInputRef = useRef(null);
   const endRef = useRef(null);
@@ -42,6 +46,9 @@ export default function AITutor() {
   const { data: sessionMessages } = useSessionMessages(sessionId);
   const createSession = useCreateSession();
   const sendSessionMessage = useSendSessionMessage();
+  const { data: quizResults } = useQuizResults();
+  const renameSession = useRenameSession();
+  const deleteSession = useDeleteSession();
 
   // ==================== SYNCHRONISATION MESSAGES ====================
   useEffect(() => {
@@ -69,15 +76,18 @@ export default function AITutor() {
     setDocUploade(null);
     setQuizGenere(null);
     setInput("");
+    setEditingSessionId(null);
+    setEditTitre("");
   }, []);
 
   const ouvrirSession = useCallback((id) => {
     setSessionId(id);
     setDocUploade(null);
     setQuizGenere(null);
+    setEditingSessionId(null);
+    setEditTitre("");
   }, []);
 
-  // Afficher un resultat de quiz dans la zone de chat
   const afficherQuizResultat = useCallback((qr) => {
     setSessionId(null);
     setQuizGenere(null);
@@ -85,10 +95,53 @@ export default function AITutor() {
     const msg = {
       id: "quiz-" + qr.id,
       role: "ai",
-      text: "Resultat du quiz " + qr.score + "/" + qr.total + " (" + qr.pourcentage + "%)\n\n" + qr.message,
+      text:
+        "Resultat du quiz " +
+        qr.score +
+        "/" +
+        qr.total +
+        " (" +
+        qr.pourcentage +
+        "%)\n\n" +
+        qr.message,
     };
     setMessages([msg]);
   }, []);
+
+  const handleRename = useCallback(
+    async (id) => {
+      const titre = editTitre.trim();
+      if (!titre) {
+        setEditingSessionId(null);
+        setEditTitre("");
+        return;
+      }
+      try {
+        await renameSession.mutateAsync({ sessionId: id, titre });
+      } catch {
+        // silencieux — la liste se rafraîchira au prochain fetch
+      } finally {
+        setEditingSessionId(null);
+        setEditTitre("");
+      }
+    },
+    [editTitre, renameSession]
+  );
+
+  const handleDelete = useCallback(
+    async (id) => {
+      if (!window.confirm("Supprimer cette conversation ?")) return;
+      try {
+        await deleteSession.mutateAsync(id);
+        if (sessionId === id) {
+          nouvelleConversation();
+        }
+      } catch {
+        // optionnel : toast d'erreur
+      }
+    },
+    [deleteSession, sessionId, nouvelleConversation]
+  );
 
   // Upload PDF
   const handleUploadPDF = async (file) => {
@@ -118,52 +171,57 @@ export default function AITutor() {
   };
 
   // Envoi message principal
-  const sendMessage = useCallback(async (text = input) => {
-    if (!text?.trim() || sending) return;
+  const sendMessage = useCallback(
+    async (text = input) => {
+      if (!text?.trim() || sending) return;
 
-    const userMessage = text.trim();
-    setInput("");
-    setSending(true);
+      const userMessage = text.trim();
+      setInput("");
+      setSending(true);
 
-    // Ajout optimiste du message utilisateur
-    setMessages((prev) => [...prev, { role: "user", text: userMessage }]);
+      setMessages((prev) => [...prev, { role: "user", text: userMessage }]);
 
-    try {
-      let activeSessionId = sessionId;
+      try {
+        let activeSessionId = sessionId;
 
-      if (!activeSessionId) {
-        const res = await createSession.mutateAsync(formationId);
-        activeSessionId = res.data.id;
-        setSessionId(activeSessionId);
+        if (!activeSessionId) {
+          const res = await createSession.mutateAsync(formationId);
+          activeSessionId = res.data.id;
+          setSessionId(activeSessionId);
+        }
+
+        const res = await sendSessionMessage.mutateAsync({
+          sessionId: activeSessionId,
+          question: userMessage,
+          contexte: docUploade?.texte || null,
+        });
+
+        const reponse = res?.reponse || res?.data?.reponse || "";
+
+        if (reponse) {
+          setMessages((prev) => [...prev, { role: "ai", text: reponse }]);
+        }
+      } catch (err) {
+        const errorMsg = err.response?.data?.detail || "Une erreur est survenue.";
+        setMessages((prev) => [
+          ...prev,
+          { role: "ai", text: errorMsg, error: true },
+        ]);
+      } finally {
+        setSending(false);
       }
-
-      const res = await sendSessionMessage.mutateAsync({
-        sessionId: activeSessionId,
-        question: userMessage,
-        contexte: docUploade?.texte || null,
-      });
-
-      const reponse = res?.reponse || res?.data?.reponse || "";
-
-      if (reponse) {
-        setMessages((prev) => [...prev, { role: "ai", text: reponse }]);
-      }
-    } catch (err) {
-      const errorMsg = err.response?.data?.detail || "Une erreur est survenue.";
-      setMessages((prev) => [
-        ...prev,
-        { role: "ai", text: errorMsg, error: true },
-      ]);
-    } finally {
-      setSending(false);
-    }
-  }, [input, sending, sessionId, formationId, docUploade, createSession, sendSessionMessage]);
+    },
+    [input, sending, sessionId, formationId, docUploade, createSession, sendSessionMessage]
+  );
 
   // Résumé document
   const resumerDocument = useCallback(async () => {
     if (!docUploade || sending) return;
 
-    setMessages((prev) => [...prev, { role: "user", text: `Résume ${docUploade.nom}` }]);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text: `Résume ${docUploade.nom}` },
+    ]);
     setSending(true);
 
     try {
@@ -183,7 +241,10 @@ export default function AITutor() {
   const genererQuizDocument = useCallback(async () => {
     if (!docUploade || sending) return;
 
-    setMessages((prev) => [...prev, { role: "user", text: "Génère un quiz sur ce document" }]);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text: "Génère un quiz sur ce document" },
+    ]);
     setSending(true);
 
     try {
@@ -203,20 +264,8 @@ export default function AITutor() {
     }
   }, [docUploade, sending]);
 
-// ==================== MOBILE SIDEBAR TOGGLE ====================
-  const [mobileChatSidebarOpen, setMobileChatSidebarOpen] = useState(false);
-
-  // ==================== HISTORIQUE DES QUIZ ====================
-  const { data: quizResults } = useQuizResults();
-  const [showQuizHistory, setShowQuizHistory] = useState(false);
-
   // ==================== RENDU ====================
   const allMessages = useMemo(() => messages, [messages]);
-
-  // Filtre les messages qui sont des quiz résultats pour ne pas les afficher comme messages normaux
-  const filteredMessages = useMemo(() => {
-    return allMessages.filter(m => !m.text?.startsWith("[QUIZ_RESULT]"));
-  }, [allMessages]);
 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
@@ -260,30 +309,95 @@ export default function AITutor() {
           </div>
 
           <button
-            onClick={() => { nouvelleConversation(); setMobileChatSidebarOpen(false); }}
+            onClick={() => {
+              nouvelleConversation();
+              setMobileChatSidebarOpen(false);
+            }}
             className="w-full bg-violet/10 text-violet font-bold text-xs rounded-xl py-2.5 mb-3 hover:bg-violet/20 transition-colors"
           >
             + Nouvelle conversation
           </button>
 
-          {/* Sections de conversations */}
+          {/* Liste des conversations */}
           {!sessions?.length ? (
             <p className="text-[11px] text-ink-faint text-center px-2 mt-4">
               Aucune conversation.
             </p>
           ) : (
             sessions.map((s) => (
-              <button
+              <div
                 key={s.id}
-                onClick={() => { ouvrirSession(s.id); setMobileChatSidebarOpen(false); }}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs mb-1 truncate transition-colors ${
-                  sessionId === s.id
-                    ? "bg-sky/10 text-sky-dark font-bold"
-                    : "text-ink-soft hover:bg-slate-50"
+                className={`group flex items-center gap-1 rounded-lg mb-1 ${
+                  sessionId === s.id ? "bg-sky/10" : "hover:bg-slate-50"
                 }`}
               >
-                {s.titre || "Nouvelle discussion"}
-              </button>
+                {editingSessionId === s.id ? (
+                  <form
+                    className="flex-1 flex gap-1 px-1 py-1"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleRename(s.id);
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      value={editTitre}
+                      onChange={(e) => setEditTitre(e.target.value)}
+                      onBlur={() => handleRename(s.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setEditingSessionId(null);
+                          setEditTitre("");
+                        }
+                      }}
+                      className="flex-1 text-xs px-2 py-1.5 rounded border border-violet/30 outline-none focus:ring-1 focus:ring-violet/40"
+                      maxLength={60}
+                      placeholder="Titre de la conversation"
+                    />
+                  </form>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        ouvrirSession(s.id);
+                        setMobileChatSidebarOpen(false);
+                      }}
+                      className={`flex-1 text-left px-3 py-2.5 text-xs truncate transition-colors ${
+                        sessionId === s.id
+                          ? "text-sky-dark font-bold"
+                          : "text-ink-soft"
+                      }`}
+                    >
+                      {s.titre || "Nouvelle discussion"}
+                    </button>
+                    <div className="flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity pr-1 gap-0.5">
+                      <button
+                        type="button"
+                        title="Renommer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingSessionId(s.id);
+                          setEditTitre(s.titre || "");
+                        }}
+                        className="w-6 h-6 rounded text-[11px] text-ink-faint hover:bg-violet/10 hover:text-violet flex items-center justify-center"
+                      >
+                        ✎
+                      </button>
+                      <button
+                        type="button"
+                        title="Supprimer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(s.id);
+                        }}
+                        className="w-6 h-6 rounded text-[11px] text-ink-faint hover:bg-red/10 hover:text-red flex items-center justify-center"
+                      >
+                        🗑
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             ))
           )}
 
@@ -322,15 +436,32 @@ export default function AITutor() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className={qr.pourcentage >= 70 ? "text-green" : qr.pourcentage >= 50 ? "text-amber" : "text-red"}>
-                          {qr.pourcentage >= 70 ? "🟢" : qr.pourcentage >= 50 ? "🟡" : "🔴"}
+                        <span
+                          className={
+                            qr.pourcentage >= 70
+                              ? "text-green"
+                              : qr.pourcentage >= 50
+                              ? "text-amber"
+                              : "text-red"
+                          }
+                        >
+                          {qr.pourcentage >= 70
+                            ? "🟢"
+                            : qr.pourcentage >= 50
+                            ? "🟡"
+                            : "🔴"}
                         </span>
-                        <span className="font-bold text-ink">{qr.score}/{qr.total}</span>
+                        <span className="font-bold text-ink">
+                          {qr.score}/{qr.total}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-bold text-violet">{qr.pourcentage}%</span>
+                      <span className="text-[11px] font-bold text-violet">
+                        {qr.pourcentage}%
+                      </span>
                     </div>
                     <p className="text-[10px] text-ink-faint mt-0.5 truncate">
-                      {qr.session_titre || "Session"} • {new Date(qr.created_at).toLocaleDateString("fr-FR")}
+                      {qr.session_titre || "Session"} •{" "}
+                      {new Date(qr.created_at).toLocaleDateString("fr-FR")}
                     </p>
                   </div>
                 ))
@@ -354,7 +485,9 @@ export default function AITutor() {
                 <Mascot size={24} eyeColor="#fff" mouthColor="#fff" />
               </div>
               <div className="min-w-0">
-                <p className="font-extrabold text-sm sm:text-base truncate">Nova, ton tuteur IA</p>
+                <p className="font-extrabold text-sm sm:text-base truncate">
+                  Nova, ton tuteur IA
+                </p>
                 <p className="text-[10px] sm:text-xs opacity-90 font-semibold truncate">
                   Je me souviens de nos conversations
                 </p>
@@ -367,7 +500,9 @@ export default function AITutor() {
                 onChange={(e) => setFormationId(e.target.value || null)}
                 className="bg-white/20 text-white text-[10px] sm:text-xs font-bold rounded-lg px-2 sm:px-3 py-1.5 outline-none border border-white/30 focus:border-white/50 max-w-[140px] sm:max-w-none truncate"
               >
-                <option value="" className="text-ink">Chat général</option>
+                <option value="" className="text-ink">
+                  Chat général
+                </option>
                 {mesFormations.map((f) => (
                   <option key={f.id} value={f.id} className="text-ink">
                     {f.titre}
@@ -389,60 +524,62 @@ export default function AITutor() {
             {allMessages.length === 0 && !sending && (
               <div className="text-center text-ink-faint text-sm py-8 sm:py-12">
                 <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">👋</div>
-                <p className="font-bold text-ink-soft text-sm sm:text-base">Bonjour ! Comment puis-je t'aider aujourd'hui ?</p>
+                <p className="font-bold text-ink-soft text-sm sm:text-base">
+                  Bonjour ! Comment puis-je t&apos;aider aujourd&apos;hui ?
+                </p>
               </div>
             )}
 
-{allMessages.map((m, i) => (
-  <div
-    key={m.id || i}
-    className={`flex items-end gap-2 sm:gap-3 max-w-[88%] sm:max-w-[82%] ${
-      m.role === "user"
-        ? "self-end flex-row-reverse"
-        : m.role === "system"
-        ? "self-center max-w-full sm:max-w-[82%]"
-        : "self-start"
-    }`}
-  >
-    {m.role !== "system" && (
-      <div
-        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0 flex items-center justify-center text-sm sm:text-base shadow-md ring-2 ring-white ${
-          m.role === "ai"
-            ? "bg-gradient-to-br from-violet to-purple-500"
-            : "bg-gradient-to-br from-ocean to-sky"
-        }`}
-      >
-        {m.role === "ai" ? "🤖" : "🦊"}
-      </div>
-    )}
+            {allMessages.map((m, i) => (
+              <div
+                key={m.id || i}
+                className={`flex items-end gap-2 sm:gap-3 max-w-[88%] sm:max-w-[82%] ${
+                  m.role === "user"
+                    ? "self-end flex-row-reverse"
+                    : m.role === "system"
+                    ? "self-center max-w-full sm:max-w-[82%]"
+                    : "self-start"
+                }`}
+              >
+                {m.role !== "system" && (
+                  <div
+                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0 flex items-center justify-center text-sm sm:text-base shadow-md ring-2 ring-white ${
+                      m.role === "ai"
+                        ? "bg-gradient-to-br from-violet to-purple-500"
+                        : "bg-gradient-to-br from-ocean to-sky"
+                    }`}
+                  >
+                    {m.role === "ai" ? "🤖" : "🦊"}
+                  </div>
+                )}
 
-    <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
-      {m.role !== "system" && (
-        <span
-          className={`text-[10px] sm:text-[11px] font-bold ml-1 ${
-            m.role === "ai" ? "text-violet" : "text-ocean"
-          }`}
-        >
-          {m.role === "ai" ? "Nova" : "Toi"}
-        </span>
-      )}
+                <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
+                  {m.role !== "system" && (
+                    <span
+                      className={`text-[10px] sm:text-[11px] font-bold ml-1 ${
+                        m.role === "ai" ? "text-violet" : "text-ocean"
+                      }`}
+                    >
+                      {m.role === "ai" ? "Nova" : "Toi"}
+                    </span>
+                  )}
 
-      <div
-        className={`px-3.5 sm:px-5 py-2.5 sm:py-3.5 text-xs sm:text-sm font-semibold rounded-[16px] sm:rounded-[20px] whitespace-pre-wrap break-words ${
-          m.role === "system"
-            ? "bg-gradient-to-r from-violet/10 to-violet/5 text-violet-dark text-[11px] sm:text-xs text-center rounded-2xl shadow-sm"
-            : m.role === "user"
-            ? "bg-gradient-to-br from-ocean to-sky text-white rounded-br-sm shadow-lg"
-            : m.error
-            ? "bg-gradient-to-br from-red-50 to-red-100 text-red border border-red/20 rounded-bl-sm"
-            : "bg-white border border-gray-100 text-ink rounded-bl-sm shadow-md"
-        }`}
-      >
-        {m.text}
-      </div>
-    </div>
-  </div>
-))}
+                  <div
+                    className={`px-3.5 sm:px-5 py-2.5 sm:py-3.5 text-xs sm:text-sm font-semibold rounded-[16px] sm:rounded-[20px] whitespace-pre-wrap break-words ${
+                      m.role === "system"
+                        ? "bg-gradient-to-r from-violet/10 to-violet/5 text-violet-dark text-[11px] sm:text-xs text-center rounded-2xl shadow-sm"
+                        : m.role === "user"
+                        ? "bg-gradient-to-br from-ocean to-sky text-white rounded-br-sm shadow-lg"
+                        : m.error
+                        ? "bg-gradient-to-br from-red-50 to-red-100 text-red border border-red/20 rounded-bl-sm"
+                        : "bg-white border border-gray-100 text-ink rounded-bl-sm shadow-md"
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              </div>
+            ))}
 
             {sending && (
               <div className="flex items-end gap-3 self-start max-w-[82%]">
@@ -455,7 +592,9 @@ export default function AITutor() {
                     <div className="w-2 h-2 bg-violet rounded-full animate-bounce delay-150" />
                     <div className="w-2 h-2 bg-violet rounded-full animate-bounce delay-300" />
                   </div>
-                  <span className="text-ink-faint font-semibold">Nova réfléchit...</span>
+                  <span className="text-ink-faint font-semibold">
+                    Nova réfléchit...
+                  </span>
                 </div>
               </div>
             )}
@@ -499,9 +638,6 @@ export default function AITutor() {
             </div>
           )}
 
-          
-          
-
           {/* Input area */}
           <div className="flex items-center gap-2.5 px-5 py-4 border-t border-ocean-light/50 bg-white">
             <button
@@ -523,7 +659,11 @@ export default function AITutor() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), sendMessage())}
+              onKeyDown={(e) =>
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                (e.preventDefault(), sendMessage())
+              }
               placeholder="Pose ta question à Nova..."
               className="flex-1 border-none bg-cream rounded-full px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet/30"
             />

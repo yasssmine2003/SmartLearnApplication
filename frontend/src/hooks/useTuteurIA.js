@@ -97,3 +97,24 @@ export function useSendSessionMessage() {
     },
   });
 }
+export function useRenameSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sessionId, titre }) =>
+      tuteurIAService.renameSession(sessionId, titre).then((res) => res.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ia-sessions"] });
+    },
+  });
+}
+
+export function useDeleteSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId) => tuteurIAService.deleteSession(sessionId),
+    onSuccess: (_data, sessionId) => {
+      qc.invalidateQueries({ queryKey: ["ia-sessions"] });
+      qc.removeQueries({ queryKey: ["ia-session-messages", sessionId] });
+    },
+  });
+}

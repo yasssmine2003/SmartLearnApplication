@@ -49,3 +49,12 @@ class ChatIARepository:
         if not session.titre:
             session.titre = titre[:60]
             self.db.commit()
+    def update_titre(self, session: ChatIASession, titre: str) -> ChatIASession:
+        session.titre = (titre or "").strip()[:60] or None
+        self.db.commit()
+        self.db.refresh(session)
+        return session
+
+    def delete_session(self, session: ChatIASession) -> None:
+        self.db.delete(session)  # cascade sur les messages (déjà configuré)
+        self.db.commit()

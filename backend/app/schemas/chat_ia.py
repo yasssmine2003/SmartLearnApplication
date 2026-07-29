@@ -29,4 +29,7 @@ class ChatIAMessageRead(BaseModel):
 
 class NewSessionMessage(BaseModel):
     question: str
-    contexte: Optional[str] = None  # texte d'un PDF ad hoc uploadé dans le chat, le cas échéant
+    contexte: Optional[str] = None 
+     # texte d'un PDF ad hoc uploadé dans le chat, le cas échéant
+class ChatIASessionRename(BaseModel):
+    titre: str

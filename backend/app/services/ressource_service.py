@@ -134,7 +134,7 @@ class RessourceService:
         # Pas de check ownership strict ici : un apprenant doit pouvoir télécharger
         # une ressource d'une formation à laquelle il est inscrit (Sprint 5).
         # On vérifie au minimum que la formation est publiée pour un non-formateur/admin.
-        formation = ressource.cours.module.formation
+        formation = ressource.cours.chapitre.module.formation
         if current_user.role == UserRole.APPRENANT and formation.statut.value != "publiee":
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Cette ressource n'est pas accessible.")
         return ressource

@@ -1,7 +1,8 @@
+import os
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Form, UploadFile, Request, HTTPException, status
+from fastapi.responses import FileResponse, StreamingResponse, Response
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, get_current_user_for_media, get_storage
@@ -63,14 +64,61 @@ def delete_ressource(
 @router.get("/ressources/{ressource_id}/download")
 def download_ressource(
     ressource_id: UUID,
+    request: Request,
     service: RessourceService = Depends(get_ressource_service),
     storage: StorageService = Depends(get_storage),
     current_user: User = Depends(get_current_user_for_media),
 ):
     ressource = service.get_ressource_for_download(ressource_id, current_user)
-    full_path = storage.get_absolute_path(ressource.chemin_stockage)
-    return FileResponse(
-        path=full_path,
-        filename=ressource.nom_fichier_original,
-        media_type=ressource.mime_type or "application/octet-stream",
+    if ressource.type == TypeRessource.LIEN:
+        raise HTTPException(status_code=400, detail="Les ressources de type lien n'ont pas de fichier à télécharger.")
+
+    file_size = storage.file_size(ressource.chemin_stockage)
+    media_type = ressource.mime_type or "application/octet-stream"
+    filename = ressource.nom_fichier_original or "fichier"
+
+    range_header = request.headers.get("Range")
+
+    # Pas de Range → retour intégral (comportement précédent)
+    if not range_header:
+        full_path = storage.get_absolute_path(ressource.chemin_stockage)
+        return FileResponse(
+            path=full_path,
+            filename=filename,
+            media_type=media_type,
+        )
+
+    # Ex: "bytes=0-1023"
+    start, end = 0, file_size - 1
+    try:
+        range_val = range_header.strip().replace("bytes=", "")
+        if "-" in range_val:
+            parts = range_val.split("-")
+            if parts[0]:
+                start = int(parts[0])
+            if parts[1]:
+                end = int(parts[1])
+    except (ValueError, IndexError):
+        raise HTTPException(status.HTTP_416_RANGE_NOT_SATISFIABLE)
+
+    # Sécurité : on limite la taille demandée à 10 Mo max par chunk
+    max_chunk = 10 * 1024 * 1024
+    if end - start + 1 > max_chunk:
+        end = start + max_chunk - 1
+
+    if start >= file_size or end >= file_size or start > end:
+        raise HTTPException(status.HTTP_416_RANGE_NOT_SATISFIABLE)
+
+    chunk = storage.read_range(ressource.chemin_stockage, start, end)
+
+    return StreamingResponse(
+        iter([chunk]),
+        status_code=status.HTTP_206_PARTIAL_CONTENT,
+        headers={
+            "Content-Range": f"bytes {start}-{end}/{file_size}",
+            "Accept-Ranges": "bytes",
+            "Content-Type": media_type,
+            "Content-Disposition": f'inline; filename="{filename}"',
+            "Content-Length": str(end - start + 1),
+        },
     )

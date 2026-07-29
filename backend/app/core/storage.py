@@ -45,6 +45,20 @@ class LocalStorageService(StorageService):
     def get_absolute_path(self, relative_path: str) -> Path:
         return STORAGE_ROOT / relative_path
 
+    def read_range(self, relative_path: str, start: int, end: int) -> bytes:
+        """Lit un segment du fichier entre start (inclus) et end (inclus)."""
+        full_path = self.get_absolute_path(relative_path)
+        if not full_path.exists():
+            raise FileNotFoundError(f"Fichier introuvable : {full_path}")
+        with open(full_path, "rb") as f:
+            f.seek(start)
+            chunk_size = end - start + 1
+            return f.read(chunk_size)
+
+    def file_size(self, relative_path: str) -> int:
+        """Retourne la taille du fichier en octets."""
+        return self.get_absolute_path(relative_path).stat().st_size
+
     @staticmethod
     def _sanitize_filename(filename: str) -> str:
         # Retire tout ce qui n'est pas alphanumérique, point, tiret ou underscore

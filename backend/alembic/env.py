@@ -24,6 +24,7 @@ from app.models.evaluation import Evaluation, EvaluationQuestion, EvaluationSoum
 # (on ajoutera les imports ici au fur et à mesure des sprints)
 # from app.models.user import User
 from app.models.notification import Notification
+from app.models.quiz_ia import QuizIAResultat
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 

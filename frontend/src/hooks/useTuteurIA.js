@@ -89,22 +89,10 @@ export function useSendSessionMessage() {
         .then(res => res.data),
 
     onSuccess: (data, variables) => {
-      const { sessionId, question } = variables;
-      const reponse = data?.reponse || "";
+      const { sessionId } = variables;
 
-      // Mise à jour IMMÉDIATE du cache React Query
-      if (reponse) {
-        qc.setQueryData(["ia-session-messages", sessionId], (old) => {
-          const now = new Date().toISOString();
-          const userMsg = { id: `local-${Date.now()}`, role: "user", contenu: question, created_at: now };
-          const aiMsg = { id: data?.message_id || `local-ai-${Date.now()}`, role: "assistant", contenu: reponse, created_at: now };
-          if (old && Array.isArray(old)) {
-            return [...old, userMsg, aiMsg];
-          }
-          return [userMsg, aiMsg];
-        });
-      }
-
+      // Invalider le cache pour forcer un re-fetch côté serveur
+      qc.invalidateQueries({ queryKey: ["ia-session-messages", sessionId] });
       qc.invalidateQueries({ queryKey: ["ia-sessions"] });
     },
   });

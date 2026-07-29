@@ -13,6 +13,8 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import OllamaEmbeddings
 from langchain_groq import ChatGroq
+from app.models.quiz_ia import QuizIAResultat
+from app.repositories.quiz_ia_repository import QuizIARepository
 
 from app.core.rag_config import (
     EMBEDDING_MODEL,
@@ -30,9 +32,6 @@ from app.repositories.chat_ia_repository import ChatIARepository
 
 from .prompts import RAGPrompts
 
-# ─── Constante pour le préfixe des messages de résultat de quiz ───
-QUIZ_RESULT_PREFIX = "[QUIZ_RESULT]"
-
 
 class RAGService:
     def __init__(self, db, storage):
@@ -40,7 +39,7 @@ class RAGService:
         self.storage = storage
         self.ingestion_service = IngestionService(db, storage)
         self.chat_repository = ChatIARepository(db)
-
+        self.quiz_ia_repository = QuizIARepository(db)
         self.prompts = RAGPrompts()
 
         # Embeddings restent sur Ollama
@@ -57,7 +56,7 @@ class RAGService:
         )
 
     # -------------------------------------------------------------------------
-    # Méthodes de formatage (NOUVEAU)
+    # Méthodes de formatage
     # -------------------------------------------------------------------------
 
     def _formater_resume(self, texte: str) -> str:
@@ -522,60 +521,58 @@ class RAGService:
     # -------------------------------------------------------------------------
 
     def save_quiz_result(self, session_id, data, current_user) -> dict:
-        """Sauvegarde un résultat de quiz comme message structuré dans la session."""
+        """Sauvegarde un résultat de quiz ad hoc dans sa propre table."""
         session = self.chat_repository.get_session(session_id)
         if not session:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable.")
         if session.user_id != current_user.id:
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
-                "Cette session ne t'appartient pas.",
-            )
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Cette session ne t'appartient pas.")
 
-        # Stocker tout le résultat sous forme de JSON dans un message préfixé
-        contenu_json = json.dumps(
-            {
-                "questions": data.questions,
-                "reponses": data.reponses,
-                "score": data.score,
-                "total": data.total,
-                "pourcentage": data.pourcentage,
-                "corrections": [c.model_dump() for c in data.corrections],
-                "message": data.message,
-            },
-            ensure_ascii=False,
+        resultat = QuizIAResultat(
+            user_id=current_user.id,
+            session_id=session_id,
+            corrections=[c.model_dump() for c in data.corrections],
+            score=data.score,
+            total=data.total,
+            pourcentage=data.pourcentage,
+            message=data.message,
         )
-        message = self.chat_repository.add_message(
-            session_id,
-            RoleMessageIA.ASSISTANT,
-            f"{QUIZ_RESULT_PREFIX}{contenu_json}",
-        )
+        resultat = self.quiz_ia_repository.create(resultat)
 
         return {
-            "id": str(message.id),
+            "id": str(resultat.id),
             "session_id": str(session_id),
-            "created_at": message.created_at.isoformat(),
+            "created_at": resultat.created_at.isoformat(),
         }
 
     def get_user_quiz_results(self, current_user) -> list[dict]:
-        """Récupère tous les résultats de quiz de l'utilisateur."""
-        sessions = self.chat_repository.list_for_user(current_user.id)
-        results = []
+        """Récupère tous les résultats de quiz ad hoc de l'utilisateur."""
+        from app.models.chat_ia import ChatIASession
 
-        for session in sessions:
-            for msg in session.messages:
-                if msg.contenu.startswith(QUIZ_RESULT_PREFIX):
-                    try:
-                        data = json.loads(msg.contenu[len(QUIZ_RESULT_PREFIX):])
-                        results.append({
-                            "session_id": str(session.id),
-                            "session_titre": session.titre,
-                            "created_at": msg.created_at.isoformat(),
-                            **data,
-                        })
-                    except (json.JSONDecodeError, KeyError):
-                        continue
+        resultats = self.quiz_ia_repository.list_for_user(current_user.id)
 
-        # Trier du plus récent au plus ancien
-        results.sort(key=lambda r: r["created_at"], reverse=True)
-        return results
+        # Récupérer les titres des sessions en une seule requête
+        session_ids = [r.session_id for r in resultats if r.session_id]
+        sessions_map = {}
+        if session_ids:
+            sessions = (
+                self.db.query(ChatIASession.id, ChatIASession.titre)
+                .filter(ChatIASession.id.in_(session_ids))
+                .all()
+            )
+            sessions_map = {str(s.id): s.titre for s in sessions}
+
+        return [
+            {
+                "id": str(r.id),
+                "session_id": str(r.session_id) if r.session_id else None,
+                "session_titre": sessions_map.get(str(r.session_id)) if r.session_id else None,
+                "created_at": r.created_at.isoformat(),
+                "score": r.score,
+                "total": r.total,
+                "pourcentage": r.pourcentage,
+                "corrections": r.corrections,
+                "message": r.message,
+            }
+            for r in resultats
+        ]

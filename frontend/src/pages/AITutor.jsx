@@ -77,6 +77,19 @@ export default function AITutor() {
     setQuizGenere(null);
   }, []);
 
+  // Afficher un resultat de quiz dans la zone de chat
+  const afficherQuizResultat = useCallback((qr) => {
+    setSessionId(null);
+    setQuizGenere(null);
+    setDocUploade(null);
+    const msg = {
+      id: "quiz-" + qr.id,
+      role: "ai",
+      text: "Resultat du quiz " + qr.score + "/" + qr.total + " (" + qr.pourcentage + "%)\n\n" + qr.message,
+    };
+    setMessages([msg]);
+  }, []);
+
   // Upload PDF
   const handleUploadPDF = async (file) => {
     if (!file) return;
@@ -301,7 +314,7 @@ export default function AITutor() {
                   <div
                     key={qr.session_id + "-" + i}
                     onClick={() => {
-                      ouvrirSession(qr.session_id);
+                      afficherQuizResultat(qr);
                       setShowQuizHistory(false);
                       setMobileChatSidebarOpen(false);
                     }}

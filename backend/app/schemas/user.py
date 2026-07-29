@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, EmailStr, ConfigDict
 
@@ -23,12 +24,14 @@ class UserRead(UserBase):
     role: UserRole
     is_active: bool
     created_at: datetime
+    bio: Optional[str] = None
+    phone: Optional[str] = None
+    preferences: Optional[dict] = None
 
 
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
-from typing import Optional
 
 
 class UserUpdate(BaseModel):
@@ -45,6 +48,9 @@ class PaginatedUsers(BaseModel):
     limit: int
 class ProfileUpdate(BaseModel):
     full_name: Optional[str] = None
+    bio: Optional[str] = None
+    phone: Optional[str] = None
+    preferences: Optional[dict] = None
 
 
 class PasswordChange(BaseModel):

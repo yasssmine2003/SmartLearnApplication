@@ -2,10 +2,10 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, DateTime, Enum
+from sqlalchemy import String, Boolean, DateTime, Enum, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 from app.database.base import Base
 from uuid import UUID as UUIDType
@@ -40,3 +40,8 @@ class User(Base):
         UUID(as_uuid=True), ForeignKey("agences.id"), nullable=True
     )
     agence: Mapped["Agence"] = relationship(back_populates="users")
+
+    # Champs pour le profil enrichi
+    bio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=dict)

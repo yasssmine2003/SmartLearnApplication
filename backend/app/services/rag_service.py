@@ -521,30 +521,80 @@ class RAGService:
     # -------------------------------------------------------------------------
 
     def save_quiz_result(self, session_id, data, current_user) -> dict:
-        """Sauvegarde un résultat de quiz ad hoc dans sa propre table."""
         session = self.chat_repository.get_session(session_id)
         if not session:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable.")
         if session.user_id != current_user.id:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Cette session ne t'appartient pas.")
 
+        corrections_raw = [
+        c.model_dump() if hasattr(c, "model_dump") else dict(c)
+        for c in (data.corrections or [])
+    ]
+
         resultat = QuizIAResultat(
-            user_id=current_user.id,
-            session_id=session_id,
-            corrections=[c.model_dump() for c in data.corrections],
-            score=data.score,
-            total=data.total,
-            pourcentage=data.pourcentage,
-            message=data.message,
-        )
+        user_id=current_user.id,
+        session_id=session_id,
+        corrections=corrections_raw,
+        score=data.score,
+        total=data.total,
+        pourcentage=data.pourcentage,
+        message=data.message,
+    )
         resultat = self.quiz_ia_repository.create(resultat)
 
-        return {
-            "id": str(resultat.id),
-            "session_id": str(session_id),
-            "created_at": resultat.created_at.isoformat(),
-        }
+    # >>> C'EST ÇA QUI AFFICHE LES Q/R DANS LA DISCUSSION <<<
+        lignes = [
+        f"📋 Résultat du quiz : {data.score}/{data.total} ({data.pourcentage}%)",
+        data.message or "",
+        "",
+    ]
+        for c in corrections_raw:
+            num = c.get("numero", "?")
+            texte = c.get("texte", f"Question {num}")
+            choix = c.get("choix") or []
+            idx_user = c.get("reponse_utilisateur")
+            idx_ok = c.get("reponse_correcte")
+            est_correct = bool(c.get("est_correct"))
+            expl = (c.get("explication") or "").strip()
 
+            reponse_user = (
+            choix[idx_user]
+            if isinstance(idx_user, int) and 0 <= idx_user < len(choix)
+            else "—"
+        )
+            bonne = (
+            choix[idx_ok]
+            if isinstance(idx_ok, int) and 0 <= idx_ok < len(choix)
+            else "—"
+        )
+
+            lignes.append(f"{'✅' if est_correct else '❌'} Q{num}. {texte}")
+            lignes.append(f"   Ta réponse : {reponse_user}")
+            if not est_correct:
+                lignes.append(f"   Bonne réponse : {bonne}")
+            if expl:
+                lignes.append(f"   💡 {expl}")
+            lignes.append("")
+
+        self.chat_repository.add_message(
+        session_id, RoleMessageIA.ASSISTANT, "\n".join(lignes).strip()
+    )
+
+        return {
+        "id": str(resultat.id),
+        "session_id": str(session_id),
+        "created_at": resultat.created_at.isoformat(),
+        "score": data.score,
+        "total": data.total,
+        "pourcentage": data.pourcentage,
+        "message": data.message,
+        "corrections": corrections_raw,
+    }
+    
+    
+    
+    
     def get_user_quiz_results(self, current_user) -> list[dict]:
         """Récupère tous les résultats de quiz ad hoc de l'utilisateur."""
         from app.models.chat_ia import ChatIASession

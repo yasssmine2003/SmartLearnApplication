@@ -23,7 +23,9 @@ export default function AITutor() {
   const { data: sessions } = useSessions();
 
   // États principaux
-  const [formationId, setFormationId] = useState(searchParams.get("formation") || null);
+  const [formationId, setFormationId] = useState(
+    searchParams.get("formation") || null
+  );
   const [sessionId, setSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [docUploade, setDocUploade] = useState(null);
@@ -59,10 +61,12 @@ export default function AITutor() {
         text: m.contenu,
       }));
       setMessages(formatted);
+    } else if (!sessionId) {
+      // ne pas écraser un affichage local (ex. résultat quiz depuis l'historique)
     } else {
       setMessages([]);
     }
-  }, [sessionMessages]);
+  }, [sessionMessages, sessionId]);
 
   // Scroll automatique
   useEffect(() => {
@@ -92,20 +96,41 @@ export default function AITutor() {
     setSessionId(null);
     setQuizGenere(null);
     setDocUploade(null);
-    const msg = {
-      id: "quiz-" + qr.id,
-      role: "ai",
-      text:
-        "Resultat du quiz " +
-        qr.score +
-        "/" +
-        qr.total +
-        " (" +
-        qr.pourcentage +
-        "%)\n\n" +
-        qr.message,
-    };
-    setMessages([msg]);
+
+    const lignes = [
+      `📋 Résultat du quiz : ${qr.score}/${qr.total} (${qr.pourcentage}%)`,
+      qr.message || "",
+      "",
+    ];
+
+    (qr.corrections || []).forEach((c) => {
+      const num = c.numero ?? "?";
+      const texte = c.texte || `Question ${num}`;
+      const choix = c.choix || [];
+      const idxUser = c.reponse_utilisateur;
+      const idxOk = c.reponse_correcte;
+      const reponseUser =
+        typeof idxUser === "number" && choix[idxUser] != null
+          ? choix[idxUser]
+          : "—";
+      const bonne =
+        typeof idxOk === "number" && choix[idxOk] != null ? choix[idxOk] : "—";
+      const statut = c.est_correct ? "✅" : "❌";
+
+      lignes.push(`${statut} Q${num}. ${texte}`);
+      lignes.push(`   Ta réponse : ${reponseUser}`);
+      if (!c.est_correct) lignes.push(`   Bonne réponse : ${bonne}`);
+      if (c.explication) lignes.push(`   💡 ${c.explication}`);
+      lignes.push("");
+    });
+
+    setMessages([
+      {
+        id: "quiz-" + qr.id,
+        role: "ai",
+        text: lignes.join("\n").trim(),
+      },
+    ]);
   }, []);
 
   const handleRename = useCallback(
@@ -119,7 +144,7 @@ export default function AITutor() {
       try {
         await renameSession.mutateAsync({ sessionId: id, titre });
       } catch {
-        // silencieux — la liste se rafraîchira au prochain fetch
+        // silencieux
       } finally {
         setEditingSessionId(null);
         setEditTitre("");
@@ -137,7 +162,7 @@ export default function AITutor() {
           nouvelleConversation();
         }
       } catch {
-        // optionnel : toast d'erreur
+        // optionnel
       }
     },
     [deleteSession, sessionId, nouvelleConversation]
@@ -160,7 +185,7 @@ export default function AITutor() {
         ...prev,
         { role: "system", text: `📄 PDF ajouté : ${file.name}` },
       ]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         { role: "ai", text: "Impossible de lire ce PDF.", error: true },
@@ -186,7 +211,7 @@ export default function AITutor() {
 
         if (!activeSessionId) {
           const res = await createSession.mutateAsync(formationId);
-          activeSessionId = res.data.id;
+          activeSessionId = res.data?.id ?? res.id;
           setSessionId(activeSessionId);
         }
 
@@ -202,7 +227,8 @@ export default function AITutor() {
           setMessages((prev) => [...prev, { role: "ai", text: reponse }]);
         }
       } catch (err) {
-        const errorMsg = err.response?.data?.detail || "Une erreur est survenue.";
+        const errorMsg =
+          err.response?.data?.detail || "Une erreur est survenue.";
         setMessages((prev) => [
           ...prev,
           { role: "ai", text: errorMsg, error: true },
@@ -211,7 +237,15 @@ export default function AITutor() {
         setSending(false);
       }
     },
-    [input, sending, sessionId, formationId, docUploade, createSession, sendSessionMessage]
+    [
+      input,
+      sending,
+      sessionId,
+      formationId,
+      docUploade,
+      createSession,
+      sendSessionMessage,
+    ]
   );
 
   // Résumé document
@@ -226,7 +260,10 @@ export default function AITutor() {
 
     try {
       const res = await tuteurIAService.resumerTexte(docUploade.texte);
-      setMessages((prev) => [...prev, { role: "ai", text: res.data.resume }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "ai", text: res.data.resume },
+      ]);
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -237,7 +274,7 @@ export default function AITutor() {
     }
   }, [docUploade, sending]);
 
-  // Génération quiz
+  // Génération quiz — crée une session si besoin pour pouvoir enregistrer le résultat
   const genererQuizDocument = useCallback(async () => {
     if (!docUploade || sending) return;
 
@@ -248,6 +285,13 @@ export default function AITutor() {
     setSending(true);
 
     try {
+      let activeSessionId = sessionId;
+      if (!activeSessionId) {
+        const res = await createSession.mutateAsync(formationId);
+        activeSessionId = res.data?.id ?? res.id;
+        setSessionId(activeSessionId);
+      }
+
       const res = await tuteurIAService.genererQuizTexte(docUploade.texte, 5);
       setQuizGenere(res.data);
       setMessages((prev) => [
@@ -257,12 +301,16 @@ export default function AITutor() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "ai", text: "Erreur lors de la génération du quiz.", error: true },
+        {
+          role: "ai",
+          text: "Erreur lors de la génération du quiz.",
+          error: true,
+        },
       ]);
     } finally {
       setSending(false);
     }
-  }, [docUploade, sending]);
+  }, [docUploade, sending, sessionId, formationId, createSession]);
 
   // ==================== RENDU ====================
   const allMessages = useMemo(() => messages, [messages]);
@@ -426,7 +474,7 @@ export default function AITutor() {
               ) : (
                 quizResults.map((qr, i) => (
                   <div
-                    key={qr.session_id + "-" + i}
+                    key={(qr.id || qr.session_id) + "-" + i}
                     onClick={() => {
                       afficherQuizResultat(qr);
                       setShowQuizHistory(false);
@@ -575,7 +623,30 @@ export default function AITutor() {
                         : "bg-white border border-gray-100 text-ink rounded-bl-sm shadow-md"
                     }`}
                   >
-                    {m.text}
+                    {m.text?.startsWith("📋 Résultat du quiz") ? (
+                      <div className="space-y-0.5 text-left">
+                        {m.text.split("\n").map((line, idx) => (
+                          <p
+                            key={idx}
+                            className={
+                              line.startsWith("✅")
+                                ? "text-green-700"
+                                : line.startsWith("❌")
+                                ? "text-red-600"
+                                : line.startsWith("📋")
+                                ? "font-extrabold text-violet"
+                                : line.startsWith("   💡")
+                                ? "text-ink-faint italic text-[11px]"
+                                : "text-ink"
+                            }
+                          >
+                            {line || "\u00A0"}
+                          </p>
+                        ))}
+                      </div>
+                    ) : (
+                      m.text
+                    )}
                   </div>
                 </div>
               </div>

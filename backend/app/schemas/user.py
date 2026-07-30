@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
 from app.models.user import UserRole
 
@@ -26,6 +26,7 @@ class UserRead(UserBase):
     created_at: datetime
     bio: Optional[str] = None
     phone: Optional[str] = None
+    age: Optional[int] = None
     preferences: Optional[dict] = None
 
 
@@ -50,6 +51,7 @@ class ProfileUpdate(BaseModel):
     full_name: Optional[str] = None
     bio: Optional[str] = None
     phone: Optional[str] = None
+    age: Optional[int] = Field(default=None, ge=0, le=120)
     preferences: Optional[dict] = None
 
 

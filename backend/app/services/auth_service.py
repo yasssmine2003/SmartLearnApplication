@@ -76,14 +76,9 @@ class AuthService:
         return self.create_token_pair(user)
 
     def update_profile(self, user: User, data) -> User:
-        if data.full_name is not None:
-            user.full_name = data.full_name
-        if data.bio is not None:
-            user.bio = data.bio
-        if data.phone is not None:
-            user.phone = data.phone
-        if data.preferences is not None:
-            user.preferences = data.preferences
+        updates = data.model_dump(exclude_unset=True)
+        for field, value in updates.items():
+            setattr(user, field, value)
         self.repository.update(user)
         return user
 

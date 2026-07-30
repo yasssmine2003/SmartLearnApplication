@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, DateTime, Enum, Text
+from sqlalchemy import String, Boolean, DateTime, Enum, Text, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID, JSONB
@@ -44,4 +44,5 @@ class User(Base):
     # Champs pour le profil enrichi
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=dict)

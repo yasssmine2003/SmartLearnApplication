@@ -10,8 +10,9 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
 )
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
+from app.repositories.agence_repository import AgenceRepository
 from app.schemas.token import TokenPair
 from app.schemas.user import UserCreate
 
@@ -19,6 +20,7 @@ from app.schemas.user import UserCreate
 class AuthService:
     def __init__(self, db: Session):
         self.repository = UserRepository(db)
+        self.agence_repository = AgenceRepository(db)
 
     def register(self, data: UserCreate) -> User:
         existing_user = self.repository.get_by_email(data.email)
@@ -28,11 +30,24 @@ class AuthService:
                 detail="Un utilisateur avec cet email existe déjà.",
             )
 
+        if not data.agence_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Une agence est obligatoire.",
+            )
+        agence = self.agence_repository.get_by_id(data.agence_id)
+        if not agence:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Agence introuvable.",
+            )
+
         user = User(
             email=data.email,
             full_name=data.full_name,
             hashed_password=hash_password(data.password),
             role=data.role,
+            agence_id=data.agence_id,
         )
         return self.repository.create(user)
 

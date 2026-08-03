@@ -20,7 +20,7 @@ def create_agence(data: AgenceCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[AgenceRead])
-def list_agences(skip: int = 0, limit: int = 20, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def list_agences(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     agences, _ = AgenceService(db).list_agences(skip, limit)
     return agences
 

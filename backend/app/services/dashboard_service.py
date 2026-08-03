@@ -7,8 +7,8 @@ from app.models.user import User, UserRole
 from app.repositories.dashboard_repository import DashboardRepository
 from app.repositories.agence_repository import AgenceRepository
 from app.schemas.dashboard import (
-    ApprenantSuivi, DashboardAdmin, DashboardResponsable, DashboardFormateur, FormationResume,
-    DashboardApprenant, FormationEnCours, ActiviteRecente,
+    ApprenantSuivi, DashboardResponsable, DashboardFormateur, FormationResume,
+    DashboardApprenant, FormationEnCours, ActiviteRecente, DashboardAdminComplet
 )
 
 
@@ -18,19 +18,7 @@ class DashboardService:
         self.repository = DashboardRepository(db)
         self.agence_repository = AgenceRepository(db)
 
-    def get_admin_dashboard(self) -> DashboardAdmin:
-        users_par_role = self.repository.count_users_by_role_global()
-        formations_par_statut = self.repository.count_formations_by_statut()
-
-        return DashboardAdmin(
-            total_agences=self.repository.count_agences(),
-            total_utilisateurs=sum(users_par_role.values()),
-            total_formateurs=users_par_role.get("formateur", 0),
-            total_apprenants=users_par_role.get("apprenant", 0),
-            total_formations=sum(formations_par_statut.values()),
-            formations_publiees=formations_par_statut.get("publiee", 0),
-            formations_brouillon=formations_par_statut.get("brouillon", 0),
-        )
+    
 
     def get_responsable_dashboard(self, current_user: User) -> DashboardResponsable:
         if not current_user.agence_id:
@@ -63,3 +51,14 @@ class DashboardService:
     def get_apprenants_suivi(self, current_user: User, formation_id=None) -> list[ApprenantSuivi]:
         data = self.repository.get_apprenants_suivi(current_user.id, formation_id)
         return [ApprenantSuivi(**d) for d in data]
+    def get_admin_dashboard_complet(self) -> DashboardAdminComplet:
+        return DashboardAdminComplet(
+        kpis=self.repository.get_kpis_admin(),
+        evolution_inscriptions=self.repository.get_evolution_inscriptions(),
+        repartition_utilisateurs=self.repository.get_repartition_utilisateurs(),
+        formations_publiees_par_mois=self.repository.get_formations_publiees_par_mois(),
+        progression_moyenne_par_mois=self.repository.get_progression_moyenne_par_mois(),
+        top_formations=self.repository.get_top_formations(),
+        stats_rapides=self.repository.get_stats_rapides(),
+        agences_stats=self.repository.get_agences_stats(),
+    )

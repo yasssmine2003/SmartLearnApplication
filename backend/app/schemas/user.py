@@ -15,6 +15,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str
     role: UserRole = UserRole.APPRENANT
+    agence_id: Optional[uuid.UUID] = None
 
 
 class UserRead(UserBase):
@@ -24,6 +25,7 @@ class UserRead(UserBase):
     role: UserRole
     is_active: bool
     created_at: datetime
+    agence_id: Optional[uuid.UUID] = None
     bio: Optional[str] = None
     phone: Optional[str] = None
     age: Optional[int] = None

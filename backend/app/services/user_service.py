@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
+from app.repositories.agence_repository import AgenceRepository
 from app.schemas.user import UserCreate, UserUpdate
 from app.core.security import hash_password
 
@@ -12,16 +13,27 @@ from app.core.security import hash_password
 class UserService:
     def __init__(self, db: Session):
         self.repository = UserRepository(db)
+        self.agence_repository = AgenceRepository(db)
 
     def create_user(self, data: UserCreate) -> User:
         if self.repository.get_by_email(data.email):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email déjà utilisé.")
+
+        if not data.agence_id:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Une agence est obligatoire.",
+            )
+        agence = self.agence_repository.get_by_id(data.agence_id)
+        if not agence:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Agence introuvable.")
 
         user = User(
             email=data.email,
             full_name=data.full_name,
             hashed_password=hash_password(data.password),
             role=data.role,
+            agence_id=data.agence_id,
         )
         return self.repository.create(user)
 

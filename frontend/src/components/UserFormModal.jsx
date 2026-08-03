@@ -3,32 +3,42 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { X } from "lucide-react";
 import { useCreateUser, useUpdateUser } from "../hooks/useUsers";
+import { useAgences } from "../hooks/useAgences";
 
 const schema = z.object({
   full_name: z.string().min(2, "Nom trop court"),
   email: z.string().email("Email invalide"),
   password: z.string().optional(),
   role: z.enum(["admin", "responsable", "formateur", "apprenant"]),
+  agence_id: z.string().optional(),
 });
 
 export default function UserFormModal({ user, onClose }) {
   const isEdit = !!user;
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
+  const { data: agences = [] } = useAgences();
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: user
-      ? { full_name: user.full_name, email: user.email, role: user.role }
-      : { role: "apprenant" },
+      ? { full_name: user.full_name, email: user.email, role: user.role, agence_id: user.agence_id || "" }
+      : { role: "apprenant", agence_id: "" },
   });
 
-  const onSubmit = async (data) => {
+  const selectedRole = watch("role");
+
+const onSubmit = async (data) => {
+    const payload = { ...data };
+    if (!payload.agence_id) {
+      onClose();
+      return;
+    }
     if (isEdit) {
-      const { password, ...rest } = data;
+      const { password, ...rest } = payload;
       await updateUser.mutateAsync({ id: user.id, data: rest });
     } else {
-      await createUser.mutateAsync(data);
+      await createUser.mutateAsync(payload);
     }
     onClose();
   };
@@ -73,6 +83,22 @@ export default function UserFormModal({ user, onClose }) {
               <option value="formateur">Formateur</option>
               <option value="apprenant">Apprenant</option>
             </select>
+          </div>
+
+<div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Agence <span className="text-red-500">*</span>
+            </label>
+            <select {...register("agence_id")}
+              className="w-full border rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Sélectionner une agence...</option>
+              {agences.map((a) => (
+                <option key={a.id} value={a.id}>{a.nom} — {a.ville}</option>
+              ))}
+            </select>
+            {!agences.length && (
+              <p className="text-red-500 text-sm mt-1">Aucune agence disponible. Créez d'abord une agence.</p>
+            )}
           </div>
 
           <button type="submit" disabled={isSubmitting}

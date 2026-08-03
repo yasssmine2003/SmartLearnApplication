@@ -9,7 +9,8 @@ from app.models.formation import Formation, StatutFormation, Module, Cours, Chap
 from app.models.progression import Inscription, CoursProgression
 from app.models.certificat import Certificat
 from app.models.activite import Activite, Soumission, TypeActivite
-
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import extract
 
 class DashboardRepository:
     def __init__(self, db: Session):
@@ -169,3 +170,179 @@ class DashboardRepository:
             .filter(Inscription.user_id == user_id, Inscription.completed_at.isnot(None))
             .count()
         )
+    
+
+    def _variation(self, count_now: int, count_il_y_a_30j: int) -> float:
+        if count_il_y_a_30j == 0:
+            return 100.0 if count_now > 0 else 0.0
+        return round(((count_now - count_il_y_a_30j) / count_il_y_a_30j) * 100, 1)
+
+    def get_kpis_admin(self) -> dict:
+        il_y_a_30j = datetime.now(timezone.utc) - timedelta(days=30)
+
+        def compter(model, extra_filter=None, avant=None):
+            q = self.db.query(func.count(model.id))
+            if extra_filter is not None:
+                q = q.filter(extra_filter)
+            if avant:
+                q = q.filter(model.created_at <= avant)
+            return q.scalar()
+
+        agences_now, agences_avant = compter(Agence), compter(Agence, avant=il_y_a_30j)
+        users_now, users_avant = compter(User), compter(User, avant=il_y_a_30j)
+        formateurs_now = compter(User, User.role == UserRole.FORMATEUR)
+        formateurs_avant = compter(User, User.role == UserRole.FORMATEUR, il_y_a_30j)
+        apprenants_now = compter(User, User.role == UserRole.APPRENANT)
+        apprenants_avant = compter(User, User.role == UserRole.APPRENANT, il_y_a_30j)
+        formations_now, formations_avant = compter(Formation), compter(Formation, avant=il_y_a_30j)
+        publiees_now = compter(Formation, Formation.statut == StatutFormation.PUBLIEE)
+        publiees_avant = compter(Formation, Formation.statut == StatutFormation.PUBLIEE, il_y_a_30j)
+        brouillon_now = compter(Formation, Formation.statut == StatutFormation.BROUILLON)
+        brouillon_avant = compter(Formation, Formation.statut == StatutFormation.BROUILLON, il_y_a_30j)
+
+        certificats_now = self.db.query(func.count(Certificat.id)).scalar()
+        certificats_avant = (
+            self.db.query(func.count(Certificat.id)).filter(Certificat.delivre_le <= il_y_a_30j).scalar()
+        )
+
+        quiz_now = self.db.query(func.count(Soumission.id)).filter(Soumission.score.isnot(None)).scalar()
+        quiz_avant = (
+            self.db.query(func.count(Soumission.id))
+            .filter(Soumission.score.isnot(None), Soumission.submitted_at <= il_y_a_30j)
+            .scalar()
+        )
+
+        taux_reussite_moyen = self.db.query(func.avg(Soumission.score)).filter(Soumission.score.isnot(None)).scalar()
+
+        return {
+            "agences": {"valeur": agences_now, "variation_percent": self._variation(agences_now, agences_avant)},
+            "utilisateurs": {"valeur": users_now, "variation_percent": self._variation(users_now, users_avant)},
+            "formateurs": {"valeur": formateurs_now, "variation_percent": self._variation(formateurs_now, formateurs_avant)},
+            "apprenants": {"valeur": apprenants_now, "variation_percent": self._variation(apprenants_now, apprenants_avant)},
+            "formations": {"valeur": formations_now, "variation_percent": self._variation(formations_now, formations_avant)},
+            "formations_publiees": {"valeur": publiees_now, "variation_percent": self._variation(publiees_now, publiees_avant)},
+            "formations_brouillon": {"valeur": brouillon_now, "variation_percent": self._variation(brouillon_now, brouillon_avant)},
+            "certificats": {"valeur": certificats_now, "variation_percent": self._variation(certificats_now, certificats_avant)},
+            "quiz_realises": {"valeur": quiz_now, "variation_percent": self._variation(quiz_now, quiz_avant)},
+            "taux_reussite_moyen": {"valeur": round(taux_reussite_moyen or 0, 1), "variation_percent": 0.0},
+        }
+
+    def get_evolution_inscriptions(self, mois: int = 12) -> list[dict]:
+        rows = (
+            self.db.query(
+                extract("year", Inscription.started_at).label("annee"),
+                extract("month", Inscription.started_at).label("mois"),
+                func.count(Inscription.id),
+            )
+            .group_by("annee", "mois")
+            .order_by("annee", "mois")
+            .all()
+        )
+        return [{"mois": f"{int(r[0])}-{int(r[1]):02d}", "valeur": r[2]} for r in rows][-mois:]
+
+    def get_formations_publiees_par_mois(self, mois: int = 12) -> list[dict]:
+        rows = (
+            self.db.query(
+                extract("year", Formation.created_at).label("annee"),
+                extract("month", Formation.created_at).label("mois"),
+                func.count(Formation.id),
+            )
+            .filter(Formation.statut == StatutFormation.PUBLIEE)
+            .group_by("annee", "mois")
+            .order_by("annee", "mois")
+            .all()
+        )
+        return [{"mois": f"{int(r[0])}-{int(r[1]):02d}", "valeur": r[2]} for r in rows][-mois:]
+
+    def get_progression_moyenne_par_mois(self, mois: int = 12) -> list[dict]:
+        """Nombre de cours complétés par mois — indicateur de l'activité réelle d'apprentissage.
+        On compte les CoursProgression dont is_complete = True, groupés par mois de completed_at.
+        Cela donne une courbe d'activité temporelle : plus la valeur est haute, plus les apprenants
+        ont été actifs ce mois-ci (cours terminés)."""
+        rows = (
+            self.db.query(
+                extract("year", CoursProgression.completed_at).label("annee"),
+                extract("month", CoursProgression.completed_at).label("mois"),
+                func.count(CoursProgression.id),
+            )
+            .filter(CoursProgression.is_complete.is_(True), CoursProgression.completed_at.isnot(None))
+            .group_by("annee", "mois")
+            .order_by("annee", "mois")
+            .all()
+        )
+        return [{"mois": f"{int(r[0])}-{int(r[1]):02d}", "valeur": r[2]} for r in rows][-mois:]
+
+    def get_repartition_utilisateurs(self) -> dict:
+        counts = self.count_users_by_role_global()  # méthode déjà existante depuis le Sprint 8
+        return counts
+
+    def get_top_formations(self, limit: int = 5) -> list[dict]:
+        formations = self.db.query(Formation).filter(Formation.statut == StatutFormation.PUBLIEE).all()
+        result = []
+        for f in formations:
+            stats = (
+                self.db.query(
+                    func.count(Inscription.id),
+                    func.coalesce(func.avg(Inscription.progression_percent), 0.0),
+                    func.count(Inscription.id).filter(Inscription.completed_at.isnot(None)),
+                )
+                .filter(Inscription.formation_id == f.id)
+                .first()
+            )
+            nb_inscrits, prog_moyenne, nb_termines = stats
+            taux_reussite = round((nb_termines / nb_inscrits) * 100, 1) if nb_inscrits > 0 else 0.0
+            result.append({
+                "id": f.id, "titre": f.titre, "nombre_inscrits": nb_inscrits,
+                "progression_moyenne": round(prog_moyenne, 1), "taux_reussite": taux_reussite,
+                "statut": f.statut.value,
+            })
+        result.sort(key=lambda x: x["nombre_inscrits"], reverse=True)
+        return result[:limit]
+
+    def get_stats_rapides(self) -> dict:
+        top = self.get_top_formations(limit=1)
+        formation_populaire = top[0]["titre"] if top else None
+
+        total_inscriptions = self.db.query(func.count(Inscription.id)).scalar()
+        total_terminees = self.db.query(func.count(Inscription.id)).filter(Inscription.completed_at.isnot(None)).scalar()
+        taux_completion = round((total_terminees / total_inscriptions) * 100, 1) if total_inscriptions > 0 else 0.0
+
+        total_cours_completes = (
+            self.db.query(func.count(CoursProgression.id))
+            .filter(CoursProgression.is_complete.is_(True))
+            .scalar()
+        )
+        total_users_avec_progression = (
+            self.db.query(func.count(func.distinct(CoursProgression.user_id)))
+            .filter(CoursProgression.is_complete.is_(True))
+            .scalar()
+        )
+        moyenne_cours = round(total_cours_completes / total_users_avec_progression, 1) if total_users_avec_progression > 0 else 0.0
+
+        aujourdhui = datetime.now(timezone.utc).date()
+        certificats_today = (
+            self.db.query(func.count(Certificat.id))
+            .filter(func.date(Certificat.delivre_le) == aujourdhui)
+            .scalar()
+        )
+
+        return {
+            "formation_plus_populaire": formation_populaire,
+            "taux_completion_global": taux_completion,
+            "nombre_moyen_cours_suivis": moyenne_cours,
+            "certificats_delivres_aujourdhui": certificats_today,
+        }
+
+    def get_agences_stats(self) -> list[dict]:
+        agences = self.db.query(Agence).all()
+        result = []
+        for a in agences:
+            nb_users = self.db.query(func.count(User.id)).filter(User.agence_id == a.id).scalar()
+            nb_formations = (
+                self.db.query(func.count(Formation.id))
+                .join(User, Formation.formateur_id == User.id)
+                .filter(User.agence_id == a.id)
+                .scalar()
+            )
+            result.append({"nom": a.nom, "ville": a.ville, "nombre_utilisateurs": nb_users, "nombre_formations": nb_formations})
+        return result

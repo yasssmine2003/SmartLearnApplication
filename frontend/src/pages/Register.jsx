@@ -7,12 +7,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 import { authService } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
+import { useAgences } from "../hooks/useAgences";
 
 const registerSchema = z.object({
   full_name: z.string().min(2, "Nom trop court"),
   email: z.string().email("Email invalide"),
   password: z.string().min(8, "8 caractères minimum"),
   confirmPassword: z.string(),
+  role: z.enum(["apprenant", "formateur"]),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Les mots de passe ne correspondent pas",
   path: ["confirmPassword"],
@@ -24,15 +26,24 @@ export default function Register() {
   queryClient.clear();
   const setAuth = useAuthStore((state) => state.setAuth);
   const [serverError, setServerError] = useState(null);
+  const { data: agences = [] } = useAgences();
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(registerSchema),
+    defaultValues: { role: "apprenant" },
   });
 
-  const onSubmit = async ({ full_name, email, password }) => {
+  const selectedRole = watch("role");
+
+  const onSubmit = async ({ full_name, email, password, role, agence_id }) => {
     setServerError(null);
     try {
-      await authService.register({ full_name, email, password, role: "apprenant" });
+      if (!agence_id) {
+        setServerError("Veuillez sélectionner une agence.");
+        return;
+      }
+      const payload = { full_name, email, password, role, agence_id };
+      await authService.register(payload);
       const { data } = await authService.login({ email, password });
       const { data: user } = await api.get("/api/v1/auth/me", {
         headers: { Authorization: `Bearer ${data.access_token}` },
@@ -80,6 +91,31 @@ export default function Register() {
             <input type="password" {...register("confirmPassword")} placeholder="••••••••"
               className="w-full border-2 border-slate-200 focus:border-sky rounded-xl px-4 py-3 text-sm outline-none transition" />
             {errors.confirmPassword && <p className="text-red text-xs mt-1">{errors.confirmPassword.message}</p>}
+          </div>
+
+          <div className="mb-3.5">
+            <label className="block font-bold text-[13px] text-slate-700 mb-1.5">🎯 Je suis</label>
+            <select {...register("role")}
+              className="w-full border-2 border-slate-200 focus:border-sky rounded-xl px-4 py-3 text-sm outline-none transition">
+              <option value="apprenant">Apprenant</option>
+              <option value="formateur">Formateur</option>
+            </select>
+          </div>
+
+<div className="mb-4">
+            <label className="block font-bold text-[13px] text-slate-700 mb-1.5">
+              🏢 Agence <span className="text-red-500">*</span>
+            </label>
+            <select {...register("agence_id")}
+              className="w-full border-2 border-slate-200 focus:border-sky rounded-xl px-4 py-3 text-sm outline-none transition">
+              <option value="">Sélectionner une agence...</option>
+              {agences.map((a) => (
+                <option key={a.id} value={a.id}>{a.nom} — {a.ville}</option>
+              ))}
+            </select>
+            {!agences.length && (
+              <p className="text-red text-xs mt-1">Aucune agence disponible pour le moment.</p>
+            )}
           </div>
 
           {serverError && <p className="text-red text-sm text-center mb-3">{serverError}</p>}

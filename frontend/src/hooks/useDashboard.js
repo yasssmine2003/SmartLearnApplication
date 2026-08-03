@@ -6,6 +6,7 @@ const ENDPOINT_BY_ROLE = {
   responsable: dashboardService.responsable,
   formateur: dashboardService.formateur,
   apprenant: dashboardService.apprenant,
+  adminComplet: dashboardService.adminComplet,
 };
 
 export function useDashboard(role) {
@@ -19,5 +20,11 @@ export function useApprenantsSuivi(formationId) {
   return useQuery({
     queryKey: ["apprenants-suivi", formationId],
     queryFn: () => dashboardService.apprenantsSuivi(formationId).then((res) => res.data),
+  });
+}
+export function useAdminDashboardComplet() {
+  return useQuery({
+    queryKey: ["dashboard-admin-complet"],
+    queryFn: () => dashboardService.adminComplet().then((res) => res.data),
   });
 }

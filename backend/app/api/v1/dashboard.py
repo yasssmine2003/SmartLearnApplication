@@ -6,7 +6,7 @@ from app.database.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.dashboard import  DashboardResponsable, DashboardFormateur, DashboardApprenant
 from app.services.dashboard_service import DashboardService
-from app.schemas.dashboard import ApprenantSuivi
+from app.schemas.dashboard import ApprenantSuivi, ApprenantDetailRead
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 from app.schemas.dashboard import DashboardAdminComplet
 
@@ -29,6 +29,12 @@ def apprenant_dashboard(db: Session = Depends(get_db), current_user: User = Depe
 @router.get("/formateur/apprenants", response_model=list[ApprenantSuivi], dependencies=[Depends(require_role(UserRole.FORMATEUR))])
 def get_apprenants_suivi(formation_id: UUID | None = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return DashboardService(db).get_apprenants_suivi(current_user, formation_id)
+
+
+@router.get("/formateur/apprenants/{apprenant_id}/detail", response_model=ApprenantDetailRead, dependencies=[Depends(require_role(UserRole.FORMATEUR))])
+def get_apprenant_detail(apprenant_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Détail complet d'un apprenant : réponses aux quiz de cours, évaluations, quiz IA et chats Nova."""
+    return DashboardService(db).get_apprenant_detail(current_user, apprenant_id)
 
 @router.get("/admin/complet", response_model=DashboardAdminComplet, dependencies=[Depends(require_role(UserRole.ADMIN))])
 def admin_dashboard_complet(db: Session = Depends(get_db)):

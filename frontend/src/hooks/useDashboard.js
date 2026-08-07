@@ -22,6 +22,13 @@ export function useApprenantsSuivi(formationId) {
     queryFn: () => dashboardService.apprenantsSuivi(formationId).then((res) => res.data),
   });
 }
+export function useApprenantDetail(apprenantId) {
+  return useQuery({
+    queryKey: ["apprenant-detail", apprenantId],
+    queryFn: () => dashboardService.apprenantDetail(apprenantId).then((res) => res.data),
+    enabled: !!apprenantId,
+  });
+}
 export function useAdminDashboardComplet() {
   return useQuery({
     queryKey: ["dashboard-admin-complet"],

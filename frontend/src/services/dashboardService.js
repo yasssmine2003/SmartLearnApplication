@@ -7,5 +7,7 @@ export const dashboardService = {
   apprenant: () => api.get("/api/v1/dashboard/apprenant"),
   apprenantsSuivi: (formationId) =>
     api.get("/api/v1/dashboard/formateur/apprenants", { params: formationId ? { formation_id: formationId } : {} }),
+  apprenantDetail: (apprenantId) =>
+    api.get(`/api/v1/dashboard/formateur/apprenants/${apprenantId}/detail`),
   adminComplet: () => api.get("/api/v1/dashboard/admin/complet"),
 };

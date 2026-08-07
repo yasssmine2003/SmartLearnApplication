@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.agence import Agence
 from app.models.user import User, UserRole
@@ -9,6 +9,10 @@ from app.models.formation import Formation, StatutFormation, Module, Cours, Chap
 from app.models.progression import Inscription, CoursProgression
 from app.models.certificat import Certificat
 from app.models.activite import Activite, Soumission, TypeActivite
+from app.models.evaluation import Evaluation, EvaluationQuestion, EvaluationSoumission
+from app.models.quiz_ia import QuizIAResultat
+from app.models.chat_ia import ChatIASession, ChatIAMessage
+from app.models.conversation import Conversation
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import extract
 
@@ -150,6 +154,193 @@ class DashboardRepository:
             })
 
         return list(apprenants_regroupes.values())
+
+    def get_apprenant_detail(self, formateur_id: UUID, apprenant_id: UUID) -> dict | None:
+        """
+        Détail complet d'un apprenant pour le formateur :
+        - infos + formations suivies chez ce formateur
+        - soumissions d'activités (quiz/exercices/projets)
+        - soumissions d'évaluations (fin de module / finale)
+        - quiz IA ad hoc
+        - sessions de chat avec Nova (avec messages)
+        Ne renvoie que les données rattachées aux formations du formateur.
+        Renvoie None si l'apprenant ne suit aucune formation de ce formateur.
+        """
+        # ── Vérifier que l'apprenant suit au moins une formation du formateur ──
+        formations_ids = [
+            fid
+            for (fid,) in self.db.query(Formation.id)
+            .join(Inscription, Inscription.formation_id == Formation.id)
+            .filter(
+                Formation.formateur_id == formateur_id,
+                Inscription.user_id == apprenant_id,
+            )
+            .all()
+        ]
+        if not formations_ids:
+            return None
+
+        apprenant = self.db.query(User).filter(User.id == apprenant_id).first()
+        if not apprenant:
+            return None
+
+        # ── Formations suivies (même format que get_apprenants_suivi) ──
+        suivis = self.get_apprenants_suivi(formateur_id)
+        suivis_par_id = {s["user_id"]: s for s in suivis}
+        info_suivi = suivis_par_id.get(apprenant_id, {"user_id": apprenant_id, "full_name": apprenant.full_name, "email": apprenant.email, "formations": []})
+
+        # ── Soumissions d'activités ──
+        soumissions_activites = []
+        activite_rows = (
+            self.db.query(Activite)
+            .options(joinedload(Activite.questions))
+            .join(Cours, Activite.cours_id == Cours.id)
+            .join(Chapitre, Cours.chapitre_id == Chapitre.id)
+            .join(Module, Chapitre.module_id == Module.id)
+            .filter(Module.formation_id.in_(formations_ids))
+            .all()
+        )
+        activite_map = {a.id: a for a in activite_rows}
+        if activite_map:
+            soum_rows = (
+                self.db.query(Soumission)
+                .filter(Soumission.user_id == apprenant_id, Soumission.activite_id.in_(activite_map.keys()))
+                .order_by(Soumission.submitted_at.desc())
+                .all()
+            )
+            for s in soum_rows:
+                activite = activite_map[s.activite_id]
+                cours_titre = activite.cours.titre if activite.cours else ""
+                correction = []
+                if activite.type == TypeActivite.QUIZ and s.reponses:
+                    for i, q in enumerate(activite.questions):
+                        reponse_user = s.reponses[i] if i < len(s.reponses) else None
+                        correction.append({
+                            "question_id": q.id,
+                            "texte": q.texte,
+                            "choix": q.choix,
+                            "votre_reponse": reponse_user,
+                            "bonne_reponse": q.reponse_correcte,
+                            "is_correct": reponse_user == q.reponse_correcte,
+                        })
+                soumissions_activites.append({
+                    "id": s.id,
+                    "activite_id": s.activite_id,
+                    "activite_titre": activite.titre,
+                    "activite_type": activite.type.value,
+                    "cours_titre": cours_titre,
+                    "submitted_at": s.submitted_at,
+                    "score": s.score,
+                    "feedback": s.feedback,
+                    "reponses": s.reponses,
+                    "correction": correction or None,
+                })
+
+        # ── Soumissions d'évaluations ──
+        soumissions_evaluations = []
+        evaluation_rows = (
+            self.db.query(Evaluation)
+            .filter(Evaluation.formation_id.in_(formations_ids))
+            .all()
+        )
+        evaluation_map = {e.id: e for e in evaluation_rows}
+        if evaluation_map:
+            eval_soum_rows = (
+                self.db.query(EvaluationSoumission)
+                .filter(
+                    EvaluationSoumission.user_id == apprenant_id,
+                    EvaluationSoumission.evaluation_id.in_(evaluation_map.keys()),
+                )
+                .order_by(EvaluationSoumission.submitted_at.desc())
+                .all()
+            )
+            for es in eval_soum_rows:
+                ev = evaluation_map[es.evaluation_id]
+                questions = []
+                for i, q in enumerate(ev.questions):
+                    reponse_user = es.reponses[i] if i < len(es.reponses) else None
+                    questions.append({
+                        "texte": q.texte,
+                        "choix": q.choix,
+                        "reponse_correcte": q.reponse_correcte,
+                        "votre_reponse": reponse_user,
+                        "is_correct": reponse_user == q.reponse_correcte,
+                    })
+                soumissions_evaluations.append({
+                    "id": es.id,
+                    "evaluation_id": es.evaluation_id,
+                    "evaluation_titre": ev.titre,
+                    "evaluation_type": ev.type.value,
+                    "submitted_at": es.submitted_at,
+                    "score": es.score,
+                    "reponses": es.reponses,
+                    "questions": questions,
+                })
+
+        # ── Quiz IA ad hoc ──
+        quiz_ia_resultats = []
+        quiz_rows = (
+            self.db.query(QuizIAResultat)
+            .filter(QuizIAResultat.user_id == apprenant_id)
+            .order_by(QuizIAResultat.created_at.desc())
+            .all()
+        )
+        session_ids = [r.session_id for r in quiz_rows if r.session_id]
+        sessions_map = {}
+        if session_ids:
+            sessions_map = {
+                str(s.id): s.titre
+                for s in self.db.query(ChatIASession.id, ChatIASession.titre)
+                .filter(ChatIASession.id.in_(session_ids)).all()
+            }
+        for r in quiz_rows:
+            quiz_ia_resultats.append({
+                "id": r.id,
+                "session_id": r.session_id,
+                "session_titre": sessions_map.get(str(r.session_id)) if r.session_id else None,
+                "created_at": r.created_at,
+                "score": r.score,
+                "total": r.total,
+                "pourcentage": r.pourcentage,
+                "corrections": r.corrections,
+                "message": r.message,
+            })
+
+        # ── Sessions de chat Nova ──
+        sessions_ia = []
+        chat_sessions = (
+            self.db.query(ChatIASession)
+            .filter(ChatIASession.user_id == apprenant_id)
+            .order_by(ChatIASession.created_at.desc())
+            .all()
+        )
+        for sess in chat_sessions:
+            messages = (
+                self.db.query(ChatIAMessage)
+                .filter(ChatIAMessage.session_id == sess.id)
+                .order_by(ChatIAMessage.created_at.asc())
+                .all()
+            )
+            sessions_ia.append({
+                "id": sess.id,
+                "titre": sess.titre,
+                "created_at": sess.created_at,
+                "messages": [
+                    {"id": m.id, "role": m.role.value, "contenu": m.contenu, "created_at": m.created_at}
+                    for m in messages
+                ],
+            })
+
+        return {
+            "user_id": apprenant_id,
+            "full_name": info_suivi["full_name"],
+            "email": info_suivi["email"],
+            "formations": info_suivi["formations"],
+            "soumissions_activites": soumissions_activites,
+            "soumissions_evaluations": soumissions_evaluations,
+            "quiz_ia_resultats": quiz_ia_resultats,
+            "sessions_ia": sessions_ia,
+        }
 
     # ─── Apprenant ───
     def get_formations_en_cours(self, user_id: UUID) -> list[dict]:

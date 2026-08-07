@@ -1,24 +1,22 @@
-# TODO — Refonte Page Profil
+# TODO — Consultation des réponses et chats Nova par le formateur
 
 ## Backend
-- [x] Modèle User : ajouter colonnes avatar_url, bio, phone, preferences
-- [ ] Schéma User : enrichir ProfileUpdate
-- [ ] API auth : ajouter endpoint DELETE /me
-- [ ] Service auth : logique suppression compte
-- [ ] Générer migration Alembic
+- [x] dashboard_repository.py : méthode `get_apprenant_detail(formateur_id, apprenant_id)`
+  - [x] Soumissions d'activités (quiz/exercices/projets) avec détail question par question
+  - [x] Soumissions d'évaluations (fin de module / finale) avec détail question par question
+  - [x] Quiz IA ad hoc (`quiz_ia_resultats`)
+  - [x] Sessions de chat avec Nova + messages
+- [x] schemas/dashboard.py : modèles Pydantic (`ApprenantDetailRead`, `SoumissionActiviteRead`, `SoumissionEvaluationRead`, `QuizIAResultatApprenantRead`, `ChatIASessionFormateurRead`, ...)
+- [x] services/dashboard_service.py : méthode `get_apprenant_detail` (404 si non inscrit aux formations du formateur)
+- [x] api/v1/dashboard.py : endpoint `GET /dashboard/formateur/apprenants/{apprenant_id}/detail`
 
 ## Frontend
-- [ ] Réécriture complète de Profile.jsx
-  - [ ] Hero section (avatar, nom, rôle, email, date)
-  - [ ] Cartes statistiques (formations, certificats, quiz)
-  - [ ] Section informations personnelles (éditables)
-  - [ ] Section préférences (toggles)
-  - [ ] Section sécurité (mdp + suppression)
-  - [ ] Animations & transitions
-  - [ ] Responsive design
-  - [ ] États de chargement (skeleton)
+- [x] services/dashboardService.js : méthode `apprenantDetail(apprenantId)`
+- [x] hooks/useDashboard.js : hook `useApprenantDetail`
+- [x] pages/ApprenantDetail.jsx : nouvelle page avec 3 onglets (Quiz de cours / Évaluations / Nova IA)
+- [x] pages/MesApprenants.jsx : bouton « Voir réponses & chats » par apprenant
+- [x] App.jsx : route `/apprenants/:apprenantId`
 
 ## Post-implémentation
-- [ ] Tester le rendu
-- [ ] Vérifier responsive
-
+- [ ] Tester l'endpoint backend (Uvicorn)
+- [ ] Tester le rendu frontend (Vite)

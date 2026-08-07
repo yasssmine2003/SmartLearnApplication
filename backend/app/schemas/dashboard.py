@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from typing import Optional
 
@@ -58,7 +58,89 @@ class ApprenantSuivi(BaseModel):
     full_name: str
     email: str
     formations: list[FormationSuivi]
-from typing import Optional
+# ─── Détail apprenant (formateur → réponses + chats Nova) ───
+
+class QuestionCorrectionRead(BaseModel):
+    """Correction d'une question dans une soumission d'activité."""
+    question_id: uuid.UUID | None = None
+    texte: str
+    choix: list[str]
+    votre_reponse: int | None = None
+    bonne_reponse: int
+    is_correct: bool
+
+
+class SoumissionActiviteRead(BaseModel):
+    """Soumission d'un élève à une activité (quiz/exercice)."""
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    activite_id: uuid.UUID
+    activite_titre: str
+    activite_type: str
+    cours_titre: str
+    submitted_at: datetime
+    score: float | None = None
+    feedback: str | None = None
+    reponses: list[int] | None = None
+    correction: list[QuestionCorrectionRead] | None = None
+
+
+class SoumissionEvaluationRead(BaseModel):
+    """Soumission d'un élève à une évaluation (fin de module / finale)."""
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    evaluation_id: uuid.UUID
+    evaluation_titre: str
+    evaluation_type: str
+    submitted_at: datetime
+    score: float
+    reponses: list[int]
+    questions: list[dict]  # [{texte, choix, reponse_correcte, votre_reponse, is_correct}]
+
+
+class QuizIAResultatApprenantRead(BaseModel):
+    """Quiz IA ad hoc réalisé par l'élève."""
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    session_id: uuid.UUID | None = None
+    session_titre: str | None = None
+    created_at: datetime
+    score: int
+    total: int
+    pourcentage: float
+    corrections: list[dict]
+    message: str | None = None
+
+
+class ChatIAMessageRead(BaseModel):
+    """Message d'une session Nova."""
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    role: str
+    contenu: str
+    created_at: datetime
+
+
+class ChatIASessionFormateurRead(BaseModel):
+    """Session Nova avec ses messages."""
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    titre: str | None = None
+    created_at: datetime
+    messages: list[ChatIAMessageRead]
+
+
+class ApprenantDetailRead(BaseModel):
+    """Détail complet d'un apprenant (quiz, évaluations, chats Nova)."""
+    user_id: uuid.UUID
+    full_name: str
+    email: str
+    formations: list[FormationSuivi]
+    soumissions_activites: list[SoumissionActiviteRead]
+    soumissions_evaluations: list[SoumissionEvaluationRead]
+    quiz_ia_resultats: list[QuizIAResultatApprenantRead]
+    sessions_ia: list[ChatIASessionFormateurRead]
+
 
 class KPIAvecVariation(BaseModel):
     valeur: float

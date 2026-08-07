@@ -8,7 +8,8 @@ from app.repositories.dashboard_repository import DashboardRepository
 from app.repositories.agence_repository import AgenceRepository
 from app.schemas.dashboard import (
     ApprenantSuivi, DashboardResponsable, DashboardFormateur, FormationResume,
-    DashboardApprenant, FormationEnCours, ActiviteRecente, DashboardAdminComplet
+    DashboardApprenant, FormationEnCours, ActiviteRecente, DashboardAdminComplet,
+    ApprenantDetailRead,
 )
 
 
@@ -51,6 +52,17 @@ class DashboardService:
     def get_apprenants_suivi(self, current_user: User, formation_id=None) -> list[ApprenantSuivi]:
         data = self.repository.get_apprenants_suivi(current_user.id, formation_id)
         return [ApprenantSuivi(**d) for d in data]
+
+    def get_apprenant_detail(self, current_user: User, apprenant_id: UUID) -> ApprenantDetailRead:
+        """Détail complet d'un apprenant (réponses quiz, évaluations, chats Nova).
+        Le formateur ne voit que les élèves inscrits à ses formations."""
+        data = self.repository.get_apprenant_detail(current_user.id, apprenant_id)
+        if not data:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND,
+                "Cet apprenant ne suit aucune de tes formations.",
+            )
+        return ApprenantDetailRead(**data)
     def get_admin_dashboard_complet(self) -> DashboardAdminComplet:
         return DashboardAdminComplet(
         kpis=self.repository.get_kpis_admin(),

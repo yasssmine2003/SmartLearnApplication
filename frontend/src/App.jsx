@@ -21,6 +21,7 @@ import Certificats from "./pages/Certificats";
 import MesApprenants from "./pages/MesApprenants";
 import Messagerie from "./pages/Messagerie";
 import EvaluationDetail from "./pages/EvaluationDetail";
+import ApprenantDetail from "./pages/ApprenantDetail";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +49,7 @@ function App() {
               <Route path="/mes-apprenants" element={<MesApprenants />} />
               <Route path="/messagerie" element={<Messagerie />} />
               <Route path="/evaluations/:id" element={<EvaluationDetail />} />
+              <Route path="/apprenants/:apprenantId" element={<ApprenantDetail />} />
               {/* Routes réservées admin + responsable + formateur */}
               <Route element={<RoleRoute allowedRoles={["admin", "responsable", "formateur"]} />}>
                 <Route path="/agences" element={<Agences />} />

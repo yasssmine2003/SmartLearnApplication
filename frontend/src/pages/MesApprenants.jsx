@@ -96,6 +96,12 @@ export default function MesApprenants() {
                     </span>
 
                     <button
+                      onClick={() => navigate(`/apprenants/${a.user_id}`)}
+                      className="text-xs font-bold text-violet"
+                    >
+                      📊 Voir réponses & chats
+                    </button>
+                    <button
                       onClick={() => handleContact(f.formation_id, a.user_id)}
                       disabled={startAsFormateur.isPending}
                       className="text-xs font-bold text-sky disabled:opacity-50"

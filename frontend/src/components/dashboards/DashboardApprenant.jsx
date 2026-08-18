@@ -1,12 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { useMesBadgesCount } from "../../hooks/useBadges";
-import { useRecommendations } from "../../hooks/useRecommendations";
 
 export default function DashboardApprenant({ data, user }) {
   const navigate = useNavigate();
   const { data: badgesData } = useMesBadgesCount();
   const badgesCount = badgesData?.count ?? 0;
-  const { data: recommandations } = useRecommendations();
 
   return (
     <div className="flex flex-col gap-5">
@@ -72,37 +70,17 @@ export default function DashboardApprenant({ data, user }) {
             ))}
           </div>
         )}
-        {recommandations?.length > 0 && (
-  <div>
-    <h3 className="font-bold text-sm text-ink-soft uppercase tracking-wide mb-3">🎯 Recommandé pour toi</h3>
-    <div className="grid sm:grid-cols-2 gap-3.5">
-      {recommandations.map((r) => (
-        <div
-          key={r.formation_id}
-          onClick={() => navigate(`/courses/${r.formation_id}`)}
-          className="bg-white rounded-2xl p-4.5 border border-slate-100 hover:border-sky/40 transition cursor-pointer"
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="font-bold text-ink text-sm">{r.titre}</span>
-            <span className="text-[10px] font-bold text-violet bg-violet/10 rounded-full px-2 py-0.5">
-              {Math.round(r.score * 100)}% match
-            </span>
-          </div>
-          <p className="text-xs text-ink-soft">{r.raison}</p>
-        </div>
-      ))}
-    </div>
-  </div>
-)}
       </div>
 
-<div className="grid sm:grid-cols-2 gap-4.5">
-        <div className="bg-gradient-to-br from-orange to-amber rounded-[22px] p-6 text-white">
-          <div className="text-4xl mb-2">🧩</div>
-          <div className="font-extrabold text-lg mb-1">Découvrir de nouvelles formations</div>
-          <div className="opacity-90 text-sm mb-4">Scratch, Python, Robotique, IA et plus encore</div>
-          <button onClick={() => navigate("/courses")} className="bg-white text-orange rounded-xl px-4 py-2 font-extrabold text-sm">
-            Voir le catalogue →
+      <div className="grid sm:grid-cols-2 gap-4.5">
+        <div className="bg-gradient-to-br from-orange to-amber rounded-[22px] p-6 text-white flex flex-col justify-between">
+          <div>
+            <div className="text-4xl mb-2">🧩</div>
+            <div className="font-extrabold text-lg mb-1">Recommandations & Catalogue</div>
+            <div className="opacity-90 text-sm mb-4">Découvre les formations personnalisées pour toi par notre IA</div>
+          </div>
+          <button onClick={() => navigate("/courses")} className="bg-white text-orange rounded-xl px-4 py-2 font-extrabold text-sm self-start hover:bg-white/90 transition shadow-sm">
+            Voir mes recommandations →
           </button>
         </div>
         <div className="bg-gradient-to-br from-violet-dark to-violet rounded-[22px] p-6 text-white">

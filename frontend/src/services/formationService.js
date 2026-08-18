@@ -12,4 +12,5 @@ export const formationService = {
   addRessource: (coursId, payload) => api.post(`/api/v1/cours/${coursId}/ressources`, payload),
   addChapitre: (moduleId, payload) => api.post(`/api/v1/modules/${moduleId}/chapitres`, payload),
   addCours: (chapitreId, payload) => api.post(`/api/v1/chapitres/${chapitreId}/cours`, payload),
+  
 };

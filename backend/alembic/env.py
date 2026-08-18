@@ -25,6 +25,7 @@ from app.models.evaluation import Evaluation, EvaluationQuestion, EvaluationSoum
 # from app.models.user import User
 from app.models.notification import Notification
 from app.models.quiz_ia import QuizIAResultat
+from app.models.badge import Badge, BadgeObtenu
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 

@@ -14,6 +14,19 @@ class StatutFormation(str, enum.Enum):
     BROUILLON = "brouillon"
     PUBLIEE = "publiee"
     ARCHIVEE = "archivee"
+class CategorieFormation(str, enum.Enum):
+    SCRATCH = "scratch"
+    PYTHON = "python"
+    ALGORITHMES = "algorithmes"
+    ROBOTIQUE = "robotique"
+    CYBERSECURITE = "cybersecurite"
+    IA = "ia"
+class NiveauFormation(str, enum.Enum):
+    DEBUTANT = "debutant"
+    INTERMEDIAIRE = "intermediaire"
+    AVANCE = "avance"
+
+
 class Formation(Base):
     __tablename__ = "formations"
 
@@ -31,6 +44,8 @@ class Formation(Base):
     prerequis_formation_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("formations.id"), nullable=True
     )
+    categorie: Mapped[Optional[CategorieFormation]] = mapped_column(Enum(CategorieFormation), nullable=True)
+    niveau: Mapped[Optional[NiveauFormation]] = mapped_column(Enum(NiveauFormation), nullable=True)
 
 
 class Module(Base):
@@ -60,7 +75,10 @@ class Cours(Base):
 
     chapitre: Mapped["Chapitre"] = relationship(back_populates="cours")
     ressources: Mapped[list["Ressource"]] = relationship(back_populates="cours", cascade="all, delete-orphan")
-    activites: Mapped[list["Activite"]] = relationship(back_populates="cours", cascade="all, delete-orphan")
+    activites: Mapped[list["Activite"]] = relationship(
+        back_populates="cours",
+        cascade="all, delete-orphan"
+    )
 
 
 class TypeRessource(str, enum.Enum):
@@ -108,3 +126,5 @@ class Chapitre(Base):
     cours: Mapped[list["Cours"]] = relationship(
         back_populates="chapitre", cascade="all, delete-orphan", order_by="Cours.ordre"
     )
+
+   

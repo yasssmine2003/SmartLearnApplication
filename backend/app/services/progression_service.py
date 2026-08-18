@@ -145,4 +145,11 @@ class ProgressionService:
         user_id,
     )
 
+        # Attribue automatiquement les badges mérités (premier cours, nb cours, ...)
+        try:
+            from app.services.badge_service import BadgeService
+            BadgeService(self.db).check_and_award(user_id)
+        except Exception:
+            pass  # ne bloque jamais la complétion d'un cours
+
         return progression

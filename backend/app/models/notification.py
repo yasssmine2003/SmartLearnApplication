@@ -14,6 +14,7 @@ from app.database.base import Base
 class TypeNotification(str, enum.Enum):
     MESSAGE = "message"
     CERTIFICAT = "certificat"
+    BADGE = "badge"
     SYSTEME = "systeme"
 
 

@@ -61,16 +61,23 @@ class CertificatService:
 
         certificat = self.repository.create(Certificat(user_id=user.id, formation_id=formation_id))
 
-    # Notifie l'obtention (uniquement à la première génération)
+        # Notifie l'obtention (uniquement à la première génération)
         from app.services.notification_service import NotificationService
         from app.models.notification import TypeNotification
         formation = self.formation_repository.get_by_id(formation_id) if hasattr(self, "formation_repository") else None
         NotificationService(self.db, self.email_service if hasattr(self, "email_service") else None).notify(
-        user_id=user.id, type=TypeNotification.CERTIFICAT,
-        titre="🏆 Nouveau certificat obtenu !",
-        contenu="Félicitations, tu as terminé une formation avec succès.",
-        lien="/certificats",
-    )   if hasattr(self, "email_service") else None
+            user_id=user.id, type=TypeNotification.CERTIFICAT,
+            titre="🏆 Nouveau certificat obtenu !",
+            contenu="Félicitations, tu as terminé une formation avec succès.",
+            lien="/certificats",
+        ) if hasattr(self, "email_service") else None
+
+        # Attribue automatiquement les badges de certificat & formation terminée
+        try:
+            from app.services.badge_service import BadgeService
+            BadgeService(self.db).check_and_award(user.id)
+        except Exception:
+            pass  # ne bloque jamais la génération du certificat
 
         return certificat
 

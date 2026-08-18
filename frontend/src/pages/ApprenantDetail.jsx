@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useApprenantDetail } from "../hooks/useDashboard";
+import { useBadgesApprenant } from "../hooks/useBadges";
 import PageHeader from "../components/PageHeader";
 
 const TABS = [
   { key: "quiz", label: "📝 Quiz de cours" },
   { key: "evaluations", label: "📘 Évaluations" },
   { key: "nova", label: "🤖 Nova IA" },
+  { key: "badges", label: "🏅 Badges" },
 ];
 
 export default function ApprenantDetail() {
@@ -95,10 +97,11 @@ export default function ApprenantDetail() {
           ))}
         </div>
 
-        <div className="p-4 max-h-[600px] overflow-y-auto">
+<div className="p-4 max-h-[600px] overflow-y-auto">
           {activeTab === "quiz" && <QuizTab detail={detail} />}
           {activeTab === "evaluations" && <EvaluationsTab detail={detail} />}
           {activeTab === "nova" && <NovaTab detail={detail} />}
+          {activeTab === "badges" && <BadgesTab apprenantId={detail.user_id} />}
         </div>
       </div>
     </div>
@@ -344,13 +347,65 @@ function NovaTab({ detail }) {
                           })}
                         </span>
                       </div>
-                      <p className="text-xs text-ink whitespace-pre-wrap break-words">{m.contenu}</p>
+<p className="text-xs text-ink whitespace-pre-wrap break-words">{m.contenu}</p>
                     </div>
                   ))}
                 </div>
               </div>
             ))}
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Onglet 4 : Badges ───────────────────────────────────────────────
+
+function BadgesTab({ apprenantId }) {
+  const { data, isLoading, isError } = useBadgesApprenant(apprenantId);
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-ink-faint text-sm">Chargement des badges...</div>;
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="text-center py-8 text-ink-faint text-sm">
+        Impossible de charger les badges de cet apprenant.
+      </div>
+    );
+  }
+
+  const obtained = data.badges.filter((b) => b.obtenu);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-gradient-to-br from-violet to-purple rounded-2xl p-4 text-white">
+        <div className="text-2xl font-black">
+          {data.total_obtenus} / {data.badges.length} badges
+        </div>
+        <div className="opacity-90 text-sm">débloqués par cet apprenant</div>
+      </div>
+
+      {obtained.length === 0 ? (
+        <div className="text-center py-8 text-ink-faint text-sm">
+          Cet apprenant n'a pas encore gagné de badge.
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {obtained.map((item) => (
+            <div key={item.badge.code} className="bg-slate-50 rounded-xl p-3.5 text-center border border-slate-100">
+              <div className="text-3xl mb-1.5">{item.badge.emoji}</div>
+              <div className="font-bold text-ink text-sm">{item.badge.nom}</div>
+              <div className="text-[11px] text-ink-faint mt-1">{item.badge.description}</div>
+              {item.obtenu_le && (
+                <div className="text-[10px] text-ink-faint mt-1.5">
+                  🗓 {new Date(item.obtenu_le).toLocaleDateString("fr-FR")}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

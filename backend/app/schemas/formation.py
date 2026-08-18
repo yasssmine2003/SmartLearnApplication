@@ -4,7 +4,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.formation import StatutFormation, TypeRessource
+from app.models.formation import StatutFormation, TypeRessource, CategorieFormation, NiveauFormation
 
 
 # ─── Ressource ───
@@ -96,7 +96,8 @@ class FormationBase(BaseModel):
 
 
 class FormationCreate(FormationBase):
-    pass
+    categorie: Optional[CategorieFormation] = None
+    niveau: Optional[NiveauFormation] = None
 
 
 class FormationUpdate(BaseModel):
@@ -110,6 +111,8 @@ class FormationRead(FormationBase):
     statut: StatutFormation
     formateur_id: uuid.UUID
     created_at: datetime
+    categorie: Optional[CategorieFormation] = None
+    niveau: Optional[NiveauFormation] = None
 
 
 class FormationDetail(FormationRead):

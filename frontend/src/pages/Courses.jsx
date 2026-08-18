@@ -110,14 +110,25 @@ function NewFormationModal({ onClose, onCreate }) {
   const [titre, setTitre] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [categorie, setCategorie] = useState("");
+const [niveau, setNiveau] = useState("");
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!titre.trim()) return;
-    setSubmitting(true);
-    await onCreate({ titre, description });
-    setSubmitting(false);
-  };
+const CATEGORIES = [
+  { value: "scratch", label: "🎨 Scratch" }, { value: "python", label: "🐍 Python" },
+  { value: "algorithmes", label: "🧩 Algorithmes" }, { value: "robotique", label: "🤖 Robotique" },
+  { value: "cybersecurite", label: "🔐 Cybersécurité" }, { value: "ia", label: "🧠 IA" },
+];
+const NIVEAUX = [
+  { value: "debutant", label: "Débutant" }, { value: "intermediaire", label: "Intermédiaire" }, { value: "avance", label: "Avancé" },
+];
+
+const submit = async (e) => {
+  e.preventDefault();
+  if (!titre.trim()) return;
+  setSubmitting(true);
+  await onCreate({ titre, description, categorie: categorie || null, niveau: niveau || null });
+  setSubmitting(false);
+};
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
@@ -140,6 +151,18 @@ function NewFormationModal({ onClose, onCreate }) {
             rows={3}
             className="w-full border-2 border-slate-200 focus:border-sky rounded-xl px-4 py-2.5 text-sm outline-none resize-none"
           />
+          <div className="grid grid-cols-2 gap-2.5">
+  <select value={categorie} onChange={(e) => setCategorie(e.target.value)}
+    className="border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none">
+    <option value="">Catégorie...</option>
+    {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+  </select>
+  <select value={niveau} onChange={(e) => setNiveau(e.target.value)}
+    className="border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none">
+    <option value="">Niveau...</option>
+    {NIVEAUX.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
+  </select>
+</div>
           <button
             type="submit"
             disabled={submitting}

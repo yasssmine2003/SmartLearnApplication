@@ -4,6 +4,7 @@ import { ArrowUp, LayoutDashboard } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import AppHeader from "../components/AppHeader";
 import BottomNav from "../components/BottomNav";
+import { authService } from "../services/authService";
 
 export default function AppLayout() {
   const location = useLocation();
@@ -19,6 +20,13 @@ export default function AppLayout() {
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const sendHeartbeat = () => authService.heartbeat().catch(() => {});
+    sendHeartbeat();
+    const interval = window.setInterval(sendHeartbeat, 60000);
+    return () => window.clearInterval(interval);
   }, []);
 
   const scrollToTop = () => {
@@ -38,10 +46,10 @@ export default function AppLayout() {
 
       <Sidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
 
-      <div className="ml-0 lg:ml-[236px] flex-1 flex flex-col min-w-0 transition-all duration-300 pb-16 lg:pb-0">
+      <div className="ml-0 lg:ml-[248px] flex-1 flex flex-col min-w-0 transition-all duration-300 pb-16 lg:pb-0">
         <AppHeader onMenuToggle={() => setSidebarOpen((s) => !s)} />
-        <main className={noPad ? "flex-1" : "flex-1 p-4 lg:p-6"}>
-          <Outlet />
+        <main className={noPad ? "flex-1" : "flex-1 p-4 sm:p-5 lg:p-7"}>
+          <div className={noPad ? "h-full" : "page-container"}><Outlet /></div>
         </main>
       </div>
 

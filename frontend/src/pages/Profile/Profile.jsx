@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useAuthStore } from "../../store/authStore";
 import ProfileHeader from "./components/ProfileHeader";
 import PersonalInfo from "./components/PersonalInfo";
-import LearnerProfile from "./components/LearnerProfile";
 import TutorProfile from "./components/TutorProfile";
 import TrainerProfile from "./components/TrainerProfile";
 import ManagerProfile from "./components/ManagerProfile";
@@ -13,7 +12,7 @@ import { Panel } from "./components/CommonProfile";
 function RoleProfile({ role }) {
   switch (role) {
     case "apprenant":
-      return <LearnerProfile />;
+      return null;
     case "tuteur":
       return <TutorProfile />;
     case "formateur":
@@ -38,7 +37,7 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="profile-page max-w-6xl space-y-7">
       <ProfileHeader editing={editing} onEditingChange={setEditing} />
       <PersonalInfo onEditingChange={setEditing} />
       <RoleProfile role={user?.role} />

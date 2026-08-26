@@ -140,6 +140,8 @@ class DashboardRepository:
                     "user_id": uid,
                     "full_name": ligne["full_name"],
                     "email": ligne["email"],
+                    "is_online": self.db.query(User.is_online).filter(User.id == uid).scalar() or False,
+                    "last_seen_at": self.db.query(User.last_seen_at).filter(User.id == uid).scalar(),
                     "formations": [],
                 }
             apprenants_regroupes[uid]["formations"].append({

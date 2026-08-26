@@ -51,7 +51,7 @@ export default function PersonalInfo({ onEditingChange }) {
   };
 
   return (
-    <form onSubmit={saveProfile} className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+    <form onSubmit={saveProfile} className="profile-panel rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_8px_24px_rgba(30,41,59,0.05)] sm:p-7">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-black text-ink">Informations personnelles</h3>
@@ -66,7 +66,7 @@ export default function PersonalInfo({ onEditingChange }) {
           <input
             value={profileForm.full_name}
             onChange={(e) => updateProfileField("full_name", e.target.value)}
-            className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-sm font-bold outline-none transition focus:border-sky disabled:bg-slate-50 disabled:text-ink-soft"
+            className="form-control rounded-xl"
           />
         </label>
         <label className="space-y-1.5">
@@ -75,7 +75,7 @@ export default function PersonalInfo({ onEditingChange }) {
             value={profileForm.phone}
             onChange={(e) => updateProfileField("phone", e.target.value)}
             placeholder="+216 ..."
-            className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-sm font-bold outline-none transition focus:border-sky disabled:bg-slate-50 disabled:text-ink-soft"
+            className="form-control rounded-xl"
           />
         </label>
         <label className="space-y-1.5">
@@ -87,7 +87,7 @@ export default function PersonalInfo({ onEditingChange }) {
             value={profileForm.age}
             onChange={(e) => updateProfileField("age", e.target.value)}
             placeholder="Ex. 10"
-            className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-sm font-bold outline-none transition focus:border-sky disabled:bg-slate-50 disabled:text-ink-soft"
+            className="form-control rounded-xl"
           />
         </label>
         <label className="space-y-1.5 sm:col-span-2">
@@ -97,17 +97,17 @@ export default function PersonalInfo({ onEditingChange }) {
             onChange={(e) => updateProfileField("bio", e.target.value)}
             rows={4}
             placeholder="Quelques mots sur toi..."
-            className="w-full resize-none rounded-2xl border-2 border-slate-200 px-4 py-3 text-sm font-bold outline-none transition focus:border-sky disabled:bg-slate-50 disabled:text-ink-soft"
+            className="form-control resize-none rounded-xl"
           />
         </label>
-        <div className="rounded-2xl bg-slate-50 p-4">
+        <div className="rounded-2xl border border-sky/10 bg-sky/5 p-4">
           <p className="text-xs font-extrabold text-ink-soft">Email</p>
           <p className="mt-1 flex items-center gap-2 text-sm font-black text-ink">
             <Mail size={16} className="text-sky" />
             {user?.email}
           </p>
         </div>
-        <div className="rounded-2xl bg-slate-50 p-4">
+        <div className="rounded-2xl border border-violet/10 bg-violet/5 p-4">
           <p className="text-xs font-extrabold text-ink-soft">Role</p>
           <p className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-black ${ROLE_STYLES[user?.role] || "border-slate-200 bg-slate-100 text-ink-soft"}`}>
             {roleLabel}
@@ -120,7 +120,7 @@ export default function PersonalInfo({ onEditingChange }) {
         <button
           type="submit"
           disabled={savingProfile || !profileForm.full_name.trim()}
-          className="inline-flex items-center gap-2 rounded-xl bg-sky px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-sky-dark disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary"
         >
           {savingProfile ? <Check size={18} /> : <Save size={18} />}
           {savingProfile ? "Enregistrement..." : "Enregistrer"}

@@ -16,10 +16,11 @@ export function useDashboard(role) {
     enabled: !!role && !!ENDPOINT_BY_ROLE[role],
   });
 }
-export function useApprenantsSuivi(formationId) {
+export function useApprenantsSuivi(formationId, enabled = true) {
   return useQuery({
     queryKey: ["apprenants-suivi", formationId],
     queryFn: () => dashboardService.apprenantsSuivi(formationId).then((res) => res.data),
+    enabled,
   });
 }
 export function useApprenantDetail(apprenantId) {

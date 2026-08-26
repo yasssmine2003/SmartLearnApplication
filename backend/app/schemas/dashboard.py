@@ -57,7 +57,14 @@ class ApprenantSuivi(BaseModel):
     user_id: uuid.UUID
     full_name: str
     email: str
+    is_online: bool = False
+    last_seen_at: datetime | None = None
     formations: list[FormationSuivi]
+
+class ApprenantConnexion(BaseModel):
+    id: uuid.UUID
+    login_at: datetime
+    logout_at: Optional[datetime] = None
 # ─── Détail apprenant (formateur → réponses + chats Nova) ───
 
 class QuestionCorrectionRead(BaseModel):

@@ -5,10 +5,11 @@ export default function DashboardApprenant({ data, user }) {
   const navigate = useNavigate();
   const { data: badgesData } = useMesBadgesCount();
   const badgesCount = badgesData?.count ?? 0;
+  const formatDate = (value) => value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-gradient-to-br from-[#1E3A8A] via-sky to-violet rounded-3xl p-7 text-white relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#2bb6d6] via-sky to-violet rounded-3xl p-7 text-white relative overflow-hidden shadow-[0_10px_26px_rgba(59,127,245,0.16)]">
         <div className="absolute w-56 h-56 bg-white/10 rounded-full -right-12 -top-16" />
         <div className="relative">
           <h2 className="font-extrabold text-2xl mb-1.5">Salut {user?.full_name?.split(" ")[0] || "toi"} 👋</h2>
@@ -56,7 +57,7 @@ export default function DashboardApprenant({ data, user }) {
               <div
                 key={f.id}
                 onClick={() => navigate(`/courses/${f.id}`)}
-                className="bg-white rounded-2xl p-4.5 flex items-center gap-3.5 shadow-sm cursor-pointer hover:shadow-md transition"
+                className="bg-white rounded-2xl p-4.5 flex items-center gap-3.5 border border-slate-200/70 shadow-[0_6px_18px_rgba(30,41,59,0.05)] cursor-pointer hover:shadow-md transition"
               >
                 <div className="bg-sky/10 rounded-2xl w-14 h-14 flex items-center justify-center text-2xl flex-shrink-0">📘</div>
                 <div className="flex-1 min-w-0">
@@ -73,7 +74,7 @@ export default function DashboardApprenant({ data, user }) {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4.5">
-        <div className="bg-gradient-to-br from-orange to-amber rounded-[22px] p-6 text-white flex flex-col justify-between">
+        <div className="bg-gradient-to-br from-[#ff9a82] to-amber rounded-[22px] p-6 text-white flex flex-col justify-between shadow-[0_8px_22px_rgba(249,115,22,0.15)]">
           <div>
             <div className="text-4xl mb-2">🧩</div>
             <div className="font-extrabold text-lg mb-1">Recommandations & Catalogue</div>
@@ -83,7 +84,7 @@ export default function DashboardApprenant({ data, user }) {
             Voir mes recommandations →
           </button>
         </div>
-        <div className="bg-gradient-to-br from-violet-dark to-violet rounded-[22px] p-6 text-white">
+        <div className="bg-gradient-to-br from-violet-dark to-[#a78bfa] rounded-[22px] p-6 text-white shadow-[0_8px_22px_rgba(139,92,246,0.15)]">
           <div className="text-4xl mb-2">🤖</div>
           <div className="font-extrabold text-lg mb-1">Besoin d'aide ?</div>
           <div className="opacity-90 text-sm mb-4">Nova, ton tuteur IA, est toujours disponible</div>

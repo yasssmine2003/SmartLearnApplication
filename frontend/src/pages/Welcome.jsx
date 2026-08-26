@@ -90,7 +90,7 @@ const steps = [
 function Logo({ light = false }) {
   return (
     <Link to="/" className="flex items-center gap-2.5">
-      <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-sky to-violet text-white shadow-[0_8px_20px_rgba(59,127,245,0.22)]">
+      <div className="brand-mark__icon !h-[42px] !w-[42px] rounded-[13px]">
         <Sparkles size={21} fill="currentColor" />
       </div>
       <div className="leading-tight">
@@ -192,7 +192,7 @@ export default function Welcome() {
     <main className="min-h-screen bg-page font-body text-ink">
 
       {/* ────── HERO ────── */}
-      <section className="relative overflow-hidden border-b border-[#DDEBFF] bg-gradient-to-br from-[#F8FBFF] via-[#F0F7FF] to-[#F5F3FF]">
+      <section className="relative overflow-hidden border-b border-[#e8e5f5] bg-gradient-to-br from-[#fffdf6] via-[#f1f8ff] to-[#f2efff]">
         <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-sky/5 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-violet/5 blur-3xl" />
 

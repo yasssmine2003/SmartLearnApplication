@@ -82,11 +82,3 @@ Chaque recommandation est motivée par une raison claire et bienveillante pour l
    - Barre de boutons (Pills) avec compteurs dynamiques en temps réel.
 3. **Dashboard Apprenant** :
    - Allégé et centré sur les cours en cours, badges, et accès direct au catalogue recommandé.
-
----
-
-## 6. Profils de Test Validés
-
-- 👦 **Lucas** (`apprenant1@test.com` / `password123`) : Recommandation n°1 $\rightarrow$ **Scratch Avancé** (73% match).
-- 👧 **Amina** (`apprenant2@test.com` / `password123`) : Recommandation n°1 $\rightarrow$ **IA & Machine Learning** (59% match).
-- 🆕 **Youssef** (`apprenant3@test.com` / `password123`) : Recommandations $\rightarrow$ **Scratch & Python Débutants** (65% match).

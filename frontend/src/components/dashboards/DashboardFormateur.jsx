@@ -5,7 +5,7 @@ export default function DashboardFormateur({ data }) {
 
   return (
     <div>
-      <div className="bg-gradient-to-br from-violet-dark to-violet rounded-3xl p-7 text-white mb-6">
+      <div className="bg-gradient-to-br from-violet-dark to-[#a78bfa] rounded-3xl p-7 text-white mb-6 shadow-[0_10px_26px_rgba(139,92,246,0.15)]">
         <h2 className="font-extrabold text-2xl">👨‍🏫 Mon espace formateur</h2>
         <p className="opacity-90 mt-1">
           {data.total_formations} formation(s) · {data.total_apprenants_touches} apprenant(s) au total
@@ -30,7 +30,7 @@ export default function DashboardFormateur({ data }) {
             <div
               key={f.id}
               onClick={() => navigate(`/courses/${f.id}`)}
-              className="bg-white rounded-2xl p-5 shadow-sm hover:shadow-md transition cursor-pointer"
+              className="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-[0_6px_18px_rgba(30,41,59,0.05)] hover:shadow-md transition cursor-pointer"
             >
               <div className="font-extrabold text-ink mb-3">{f.titre}</div>
               <div className="flex justify-between text-sm mb-2">

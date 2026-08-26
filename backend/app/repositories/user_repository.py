@@ -1,4 +1,5 @@
 from typing import Optional
+from datetime import datetime, timezone, timedelta
 from uuid import UUID
 
 from sqlalchemy import or_
@@ -54,4 +55,8 @@ class UserRepository:
 
         total = query.count()
         users = query.offset(skip).limit(limit).all()
+        presence_limit = datetime.now(timezone.utc) - timedelta(minutes=2)
+        for user in users:
+            if not user.last_seen_at or user.last_seen_at < presence_limit:
+                user.is_online = False
         return users, total

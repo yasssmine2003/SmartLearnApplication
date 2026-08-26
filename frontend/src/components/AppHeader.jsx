@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/authStore";
 import { useNotificationsList, useUnreadCount, useMarkRead, useMarkAllRead } from "../hooks/useNotifications";
+import { authService } from "../services/authService";
 
 const TYPE_ICONS = { message: "💬", certificat: "🏆", systeme: "🔔" };
 
@@ -29,8 +30,9 @@ export default function AppHeader({ onMenuToggle }) {
   const markRead = useMarkRead();
   const markAllRead = useMarkAllRead();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
+    try { await authService.logout(); } catch { /* fermeture locale malgré une erreur réseau */ }
     logout();
     queryClient.clear();
     navigate("/login");

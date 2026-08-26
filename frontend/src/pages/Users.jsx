@@ -89,7 +89,8 @@ export default function Users() {
               <tr>
                 <th className="px-6 py-3">Utilisateur</th>
                 <th className="px-6 py-3">Rôle</th>
-                <th className="px-6 py-3">Statut</th>
+                <th className="px-6 py-3">Présence</th>
+                <th className="px-6 py-3">Compte</th>
                 {canManage && <th className="px-6 py-3 text-right">Actions</th>}
               </tr>
             </thead>
@@ -104,6 +105,12 @@ export default function Users() {
                       <div className="font-bold text-sm text-ink">{u.full_name}</div>
                       <div className="text-xs text-ink-faint">{u.email}</div>
                     </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${u.is_online ? "bg-green/10 text-green-dark" : "bg-slate-100 text-ink-faint"}`}>
+                      <span className={`inline-block w-2 h-2 rounded-full mr-1 ${u.is_online ? "bg-green" : "bg-slate-400"}`} />
+                      {u.is_online ? "En ligne" : u.last_login_at ? `Hors ligne · ${new Date(u.last_login_at).toLocaleString("fr-FR")}` : "Jamais connecté"}
+                    </span>
                   </td>
                   <td className="px-6 py-4">
                     <span className={`px-3 py-1 rounded-full text-xs font-bold ${ROLE_STYLES[u.role]}`}>

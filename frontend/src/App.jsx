@@ -23,6 +23,7 @@ import Messagerie from "./pages/Messagerie";
 import EvaluationDetail from "./pages/EvaluationDetail";
 import ApprenantDetail from "./pages/ApprenantDetail";
 import Badges from "./pages/Badges";
+import HistoriqueApprenants from "./pages/HistoriqueApprenants";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +49,7 @@ function App() {
               <Route path="/activites/:id" element={<ActiviteDetail />} />
               <Route path="/certificats" element={<Certificats />} /> {}
               <Route path="/mes-apprenants" element={<MesApprenants />} />
+              <Route element={<RoleRoute allowedRoles={["apprenant"]} />}><Route path="/mon-historique" element={<HistoriqueApprenants own />} /></Route>
               <Route path="/messagerie" element={<Messagerie />} />
               <Route path="/evaluations/:id" element={<EvaluationDetail />} />
 <Route path="/apprenants/:apprenantId" element={<ApprenantDetail />} />

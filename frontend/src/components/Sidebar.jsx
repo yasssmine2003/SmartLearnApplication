@@ -1,85 +1,41 @@
 import { NavLink } from "react-router-dom";
+import { Award, Bot, Building2, GraduationCap, LayoutDashboard, Library, MessageCircle, ShieldCheck, UserRound, UsersRound, X, History } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
-import { X } from "lucide-react";
+import BrandMark from "./BrandMark";
 
 const NAV_ITEMS = [
-  { label: "Tableau de bord", path: "/dashboard", emoji: "🏠", roles: ["admin", "responsable", "formateur", "apprenant"] },
-  { label: "Agences", path: "/agences", emoji: "🏢", roles: ["admin", "responsable", "formateur"] },
-  { label: "Utilisateurs", path: "/users", emoji: "👥", roles: ["admin", "responsable"] },
-  { label: "Cours", path: "/courses", emoji: "📚", roles: ["admin", "responsable", "formateur", "apprenant"] },
-{ label: "Tuteur IA", path: "/ai-tutor", emoji: "🤖", roles: ["apprenant"] },
-  { label: "Badges", path: "/badges", emoji: "🏅", roles: ["apprenant"] },
-  { label: "Certificats", path: "/certificats", emoji: "🏆", roles: ["admin", "responsable", "formateur", "apprenant"] },
-  { label: "Mes apprenants", path: "/mes-apprenants", emoji: "🎓", roles: ["formateur"] },
-  { label: "Messagerie", path: "/messagerie", emoji: "💬", roles: ["formateur", "apprenant"] },
+  { label: "Tableau de bord", path: "/dashboard", icon: LayoutDashboard, roles: ["admin", "responsable", "formateur", "apprenant"] },
+  { label: "Agences", path: "/agences", icon: Building2, roles: ["admin", "responsable", "formateur"] },
+  { label: "Utilisateurs", path: "/users", icon: UsersRound, roles: ["admin", "responsable"] },
+  { label: "Cours", path: "/courses", icon: Library, roles: ["admin", "responsable", "formateur", "apprenant"] },
+  { label: "Tuteur IA", path: "/ai-tutor", icon: Bot, roles: ["apprenant"] },
+  { label: "Badges", path: "/badges", icon: ShieldCheck, roles: ["apprenant"] },
+  { label: "Certificats", path: "/certificats", icon: Award, roles: ["admin", "responsable", "formateur", "apprenant"] },
+  { label: "Mes apprenants", path: "/mes-apprenants", icon: GraduationCap, roles: ["formateur"] },
+  { label: "Historique apprenants", path: "/historique-apprenants", icon: History, roles: ["formateur"] },
+  { label: "Mon historique", path: "/mon-historique", icon: History, roles: ["apprenant"] },
+  { label: "Messagerie", path: "/messagerie", icon: MessageCircle, roles: ["formateur", "apprenant"] },
 ];
 
 export default function Sidebar({ mobileOpen = false, onMobileClose }) {
   const user = useAuthStore((state) => state.user);
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
-
   return (
-    <div
-      className={`
-        w-[236px] bg-white h-screen fixed left-0 top-0 flex flex-col
-        shadow-[4px_0_24px_rgba(59,127,245,0.08)] z-50
-        transition-transform duration-300 ease-in-out
-        ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
-        lg:translate-x-0
-      `}
-    >
-      <div className="px-5 pt-[22px] pb-[18px] border-b border-slate-100 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-[42px] h-[42px] bg-gradient-to-br from-sky to-violet rounded-[13px] flex items-center justify-center text-[22px] flex-shrink-0">
-            🌟
-          </div>
-          <div>
-            <div className="font-extrabold text-[15px] text-ink leading-tight">SmartLearn Kids</div>
-            <div className="text-[10px] text-ink-soft font-semibold mt-0.5">by CNIPE</div>
-          </div>
-        </div>
-        {/* Bouton fermeture mobile */}
-        <button
-          onClick={onMobileClose}
-          className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-ink-faint hover:bg-slate-100 hover:text-ink transition"
-          aria-label="Fermer le menu"
-        >
-          <X size={18} />
-        </button>
-      </div>
-
-      <nav className="flex-1 px-2.5 py-3.5 overflow-y-auto">
-        {visibleItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === "/dashboard"}
-            onClick={onMobileClose}
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl mb-1 text-sm transition-all duration-150 ${
-                isActive
-                  ? "bg-gradient-to-br from-sky to-violet text-white font-extrabold shadow-[0_4px_12px_rgba(59,127,245,0.3)]"
-                  : "text-ink-soft font-semibold hover:bg-[#F0F7FF] hover:text-sky-dark active:bg-[#E8F0FE]"
-              }`
-            }
-          >
-            <span className="text-[17px] leading-none">{item.emoji}</span>
-            {item.label}
+    <aside className={`fixed left-0 top-0 z-50 flex h-screen w-[248px] flex-col border-r border-slate-200/80 bg-white transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}>
+      <div className="flex h-[72px] items-center justify-between border-b border-slate-100 px-5"><BrandMark compact to="/dashboard" /><button onClick={onMobileClose} className="icon-button lg:hidden" aria-label="Fermer le menu"><X size={19} /></button></div>
+      <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label="Navigation principale">
+        <p className="mb-2 px-3 text-[10px] font-extrabold uppercase text-ink-faint" style={{ letterSpacing: ".08em" }}>Espace de travail</p>
+        {NAV_ITEMS.filter((item) => item.roles.includes(user?.role)).map(({ label, path, icon: Icon }) => (
+          <NavLink key={path} to={path} end={path === "/dashboard"} onClick={onMobileClose} className={({ isActive }) => `mb-1 flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-bold transition ${isActive ? "bg-sky/10 text-sky-dark" : "text-ink-soft hover:bg-slate-50 hover:text-ink"}`}>
+            <Icon size={18} strokeWidth={2.2} /><span>{label}</span>
           </NavLink>
         ))}
       </nav>
-
-      <div className="px-4 pt-3.5 pb-[18px] border-t border-slate-100">
-        <NavLink to="/profile" onClick={onMobileClose} className="flex items-center gap-2.5">
-          <div className="w-[38px] h-[38px] bg-gradient-to-br from-green to-sky rounded-full flex items-center justify-center text-xl flex-shrink-0">
-            🦊
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="font-extrabold text-[13px] text-ink truncate">{user?.full_name || "Utilisateur"}</div>
-            <div className="text-[11px] text-ink-soft">{user?.role}</div>
-          </div>
+      <div className="border-t border-slate-100 p-3">
+        <NavLink to="/profile" onClick={onMobileClose} className="flex items-center gap-3 rounded-lg p-2.5 transition hover:bg-slate-50">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky/10 font-extrabold text-sky-dark">{user?.full_name?.charAt(0)?.toUpperCase() || <UserRound size={18} />}</span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-extrabold text-ink">{user?.full_name || "Utilisateur"}</span><span className="block text-[11px] font-semibold capitalize text-ink-faint">{user?.role}</span></span>
         </NavLink>
       </div>
-    </div>
+    </aside>
   );
 }

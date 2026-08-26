@@ -37,16 +37,16 @@ export default function DashboardAdmin() {
 
       {/* ─── KPI Cards ─── */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <KPICard icon={Building2} label="Agences" kpi={kpis.agences} gradient="from-blue-500 to-blue-600" />
-        <KPICard icon={Users} label="Utilisateurs" kpi={kpis.utilisateurs} gradient="from-violet-500 to-violet-600" />
-        <KPICard icon={GraduationCap} label="Formateurs" kpi={kpis.formateurs} gradient="from-cyan-500 to-cyan-600" />
-        <KPICard icon={Users} label="Apprenants" kpi={kpis.apprenants} gradient="from-amber-500 to-orange-500" />
-        <KPICard icon={BookOpen} label="Formations" kpi={kpis.formations} gradient="from-blue-600 to-violet-600" />
-        <KPICard icon={CheckCircle2} label="Publiées" kpi={kpis.formations_publiees} gradient="from-emerald-500 to-emerald-600" />
+        <KPICard icon={Building2} label="Agences" kpi={kpis.agences} gradient="from-[#2bb6d6] to-sky" />
+        <KPICard icon={Users} label="Utilisateurs" kpi={kpis.utilisateurs} gradient="from-violet to-[#a78bfa]" />
+        <KPICard icon={GraduationCap} label="Formateurs" kpi={kpis.formateurs} gradient="from-[#48cdb0] to-green" />
+        <KPICard icon={Users} label="Apprenants" kpi={kpis.apprenants} gradient="from-[#ffb45c] to-orange" />
+        <KPICard icon={BookOpen} label="Formations" kpi={kpis.formations} gradient="from-sky to-violet" />
+        <KPICard icon={CheckCircle2} label="Publiées" kpi={kpis.formations_publiees} gradient="from-[#48cdb0] to-green" />
         <KPICard icon={FileEdit} label="Brouillons" kpi={kpis.formations_brouillon} gradient="from-slate-400 to-slate-500" />
-        <KPICard icon={Award} label="Certificats" kpi={kpis.certificats} gradient="from-amber-400 to-amber-500" />
-        <KPICard icon={Brain} label="Quiz réalisés" kpi={kpis.quiz_realises} gradient="from-violet-500 to-purple-600" />
-        <KPICard icon={Target} label="Taux réussite moy." kpi={kpis.taux_reussite_moyen} suffix="%" gradient="from-cyan-500 to-blue-500" />
+        <KPICard icon={Award} label="Certificats" kpi={kpis.certificats} gradient="from-[#ffd66b] to-amber" />
+        <KPICard icon={Brain} label="Quiz réalisés" kpi={kpis.quiz_realises} gradient="from-violet to-pink" />
+        <KPICard icon={Target} label="Taux réussite moy." kpi={kpis.taux_reussite_moyen} suffix="%" gradient="from-[#2bb6d6] to-sky" />
       </div>
 
       {/* ─── Graphiques ─── */}
@@ -198,7 +198,7 @@ function KPICard({ icon: Icon, label, kpi, gradient, suffix = "" }) {
     <motion.div
       whileHover={{ y: -4, scale: 1.02 }}
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className={`bg-gradient-to-br ${gradient} rounded-[20px] p-5 text-white shadow-lg relative overflow-hidden cursor-default`}
+      className={`bg-gradient-to-br ${gradient} rounded-2xl p-5 text-white shadow-[0_8px_20px_rgba(30,41,59,0.12)] relative overflow-hidden cursor-default`}
     >
       <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full" />
       <Icon size={22} className="opacity-90 mb-3" />

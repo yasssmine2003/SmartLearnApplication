@@ -1,4 +1,5 @@
 from uuid import UUID
+from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
 )
-from app.models.user import User, UserRole
+from app.models.user import User, UserRole, LoginHistory
 from app.repositories.user_repository import UserRepository
 from app.repositories.agence_repository import AgenceRepository
 from app.schemas.token import TokenPair
@@ -63,7 +64,33 @@ class AuthService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Ce compte est désactivé.",
             )
+        now = datetime.now(timezone.utc)
+        user.is_online = True
+        user.last_seen_at = now
+        user.last_login_at = now
+        self.repository.db.add(LoginHistory(user_id=user.id, login_at=now))
+        self.repository.db.commit()
+        self.repository.db.refresh(user)
         return user
+
+    def mark_online(self, user: User) -> User:
+        user.is_online = True
+        user.last_seen_at = datetime.now(timezone.utc)
+        return self.repository.update(user)
+
+    def logout(self, user: User) -> None:
+        now = datetime.now(timezone.utc)
+        user.is_online = False
+        user.last_seen_at = now
+        session = (
+            self.repository.db.query(LoginHistory)
+            .filter(LoginHistory.user_id == user.id, LoginHistory.logout_at.is_(None))
+            .order_by(LoginHistory.login_at.desc())
+            .first()
+        )
+        if session:
+            session.logout_at = now
+        self.repository.db.commit()
 
     def create_token_pair(self, user: User) -> TokenPair:
         payload = {"sub": str(user.id), "role": user.role.value}

@@ -21,7 +21,7 @@ export function Message({ value }) {
 
 export function Panel({ title, description, icon: Icon = Activity, children, className = "" }) {
   return (
-    <section className={`rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7 ${className}`}>
+    <section className={`profile-panel rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_8px_24px_rgba(30,41,59,0.05)] sm:p-7 ${className}`}>
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-black text-ink">{title}</h3>
@@ -36,7 +36,7 @@ export function Panel({ title, description, icon: Icon = Activity, children, cla
 
 export function StatCard({ icon: Icon = BarChart3, label, value, detail, accent = "bg-sky/10 text-sky" }) {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <div className="profile-stat rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_6px_18px_rgba(30,41,59,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wide text-ink-faint">{label}</p>

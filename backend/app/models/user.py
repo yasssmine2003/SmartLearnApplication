@@ -46,3 +46,13 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
     age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=dict)
+    is_online: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class LoginHistory(Base):
+    __tablename__ = "login_history"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    logout_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

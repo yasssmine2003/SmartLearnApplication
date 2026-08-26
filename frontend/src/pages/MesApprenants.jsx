@@ -9,6 +9,7 @@ export default function MesApprenants() {
   const { data: apprenants, isLoading } = useApprenantsSuivi();
   const startAsFormateur = useStartConversationAsFormateur();
   const navigate = useNavigate();
+  const since = (date) => { if (!date) return "jamais connecté"; const m = Math.max(1, Math.floor((Date.now() - new Date(date).getTime()) / 60000)); return `depuis ${m} minute${m > 1 ? "s" : ""}`; };
 
   const filtered = (apprenants || []).filter(
     (a) =>
@@ -57,6 +58,10 @@ export default function MesApprenants() {
                 </div>
                 <span className="ml-auto bg-slate-100 text-ink-soft rounded-full px-3 py-1 text-xs font-bold">
                   {a.formations.length} formation{a.formations.length > 1 ? "s" : ""}
+                </span>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${a.is_online ? "bg-green/10 text-green-dark" : "bg-slate-100 text-ink-faint"}`}>
+                  <span className={`inline-block w-2 h-2 rounded-full mr-1 ${a.is_online ? "bg-green" : "bg-slate-400"}`} />
+                  {a.is_online ? "En ligne" : `Déconnecté (${since(a.last_seen_at)})`}
                 </span>
               </div>
 

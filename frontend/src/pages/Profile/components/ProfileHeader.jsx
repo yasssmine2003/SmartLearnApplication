@@ -27,11 +27,13 @@ export default function ProfileHeader({ editing, onEditingChange }) {
         }
       />
 
-      <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
-        <div className="bg-gradient-to-r from-sky via-violet to-green px-5 py-8 sm:px-8">
+      <section className="profile-hero overflow-hidden rounded-[2rem] border border-white/70 bg-white shadow-[0_14px_40px_rgba(59,127,245,0.12)]">
+        <div className="relative overflow-hidden bg-gradient-to-br from-sky via-violet to-pink px-5 py-8 sm:px-8">
+          <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-amber/30" />
+          <div className="absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-white/10" />
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-              <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-ink text-3xl font-black text-white shadow-lg">
+            <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end">
+              <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[2rem] border-4 border-white bg-gradient-to-br from-orange to-pink text-3xl font-black text-white shadow-xl">
                 {initials}
               </div>
               <div className="text-white">
@@ -54,7 +56,7 @@ export default function ProfileHeader({ editing, onEditingChange }) {
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-white/25 bg-white/20 px-4 py-3 text-white backdrop-blur">
+            <div className="relative z-10 rounded-2xl border border-white/25 bg-white/20 px-4 py-3 text-white backdrop-blur">
               <p className="text-xs font-bold uppercase tracking-wide text-white/80">Espace</p>
               <p className="mt-1 text-2xl font-black">{roleLabel}</p>
             </div>

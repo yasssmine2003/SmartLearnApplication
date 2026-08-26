@@ -30,6 +30,9 @@ class UserRead(UserBase):
     phone: Optional[str] = None
     age: Optional[int] = None
     preferences: Optional[dict] = None
+    is_online: bool = False
+    last_seen_at: Optional[datetime] = None
+    last_login_at: Optional[datetime] = None
 
 
 class UserLogin(BaseModel):
@@ -49,6 +52,12 @@ class PaginatedUsers(BaseModel):
     total: int
     skip: int
     limit: int
+
+class LoginHistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    login_at: datetime
+    logout_at: Optional[datetime] = None
 class ProfileUpdate(BaseModel):
     full_name: Optional[str] = None
     bio: Optional[str] = None

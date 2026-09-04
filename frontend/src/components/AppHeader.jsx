@@ -78,7 +78,7 @@ export default function AppHeader({ onMenuToggle }) {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 top-10 w-80 bg-white rounded-2xl shadow-xl border border-[#E8F0FE] z-[100] overflow-hidden">
+            <div className="absolute right-0 top-10 w-[min(20rem,calc(100vw-1.5rem))] bg-white rounded-2xl shadow-xl border border-[#E8F0FE] z-[100] overflow-hidden">
               <div className="px-[18px] py-3.5 border-b border-slate-100 flex justify-between items-center">
                 <span className="font-extrabold text-sm text-ink">🔔 Notifications</span>
                 {unreadCount > 0 && (
@@ -127,7 +127,7 @@ export default function AppHeader({ onMenuToggle }) {
             🦊
           </button>
           {menuOpen && (
-            <div className="absolute right-0 top-10 w-56 bg-white rounded-2xl shadow-xl border border-[#E8F0FE] z-[100] overflow-hidden">
+            <div className="absolute right-0 top-10 w-[min(14rem,calc(100vw-1.5rem))] bg-white rounded-2xl shadow-xl border border-[#E8F0FE] z-[100] overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
                 <div className="font-extrabold text-sm text-ink truncate">{user?.full_name}</div>
                 <div className="text-xs text-ink-faint">{user?.email}</div>

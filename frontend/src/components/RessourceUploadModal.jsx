@@ -68,7 +68,7 @@ export default function RessourceUploadModal({ coursId, formationId, onClose }) 
         </div>
 
         {/* Sélecteur de type */}
-        <div className="grid grid-cols-3 gap-2 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
           {TYPES.map((t) => (
             <button
               key={t.value}

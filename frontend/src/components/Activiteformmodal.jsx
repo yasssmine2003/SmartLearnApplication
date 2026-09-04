@@ -70,7 +70,7 @@ export default function ActiviteFormModal({ coursId, onClose, onCreated }) {
         </div>
 
         {step === 1 ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {TYPES.map((t) => (
               <button
                 key={t.value}

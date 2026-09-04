@@ -48,7 +48,7 @@ export default function AppLayout() {
 
       <div className="ml-0 lg:ml-[248px] flex-1 flex flex-col min-w-0 transition-all duration-300 pb-16 lg:pb-0">
         <AppHeader onMenuToggle={() => setSidebarOpen((s) => !s)} />
-        <main className={noPad ? "flex-1" : "flex-1 p-4 sm:p-5 lg:p-7"}>
+        <main className={noPad ? "flex-1 min-w-0" : "flex-1 min-w-0 p-3 sm:p-5 lg:p-7"}>
           <div className={noPad ? "h-full" : "page-container"}><Outlet /></div>
         </main>
       </div>

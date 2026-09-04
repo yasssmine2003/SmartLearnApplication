@@ -23,7 +23,7 @@ export default function Messagerie() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 h-[calc(100vh-140px)]">
+    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 min-h-[calc(100dvh-9rem)] lg:h-[calc(100vh-140px)]">
       {/* Liste des conversations */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-slate-100">

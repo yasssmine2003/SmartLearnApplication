@@ -38,12 +38,7 @@ const scaleIn = {
 };
 
 /* ── Data ── */
-const highlights = [
-  { icon: Users, value: "12k+", label: "Apprenants accompagnés", color: "sky" },
-  { icon: Layers, value: "6", label: "Parcours actifs", color: "violet" },
-  { icon: Award, value: "99%", label: "Satisfaction", color: "amber" },
-  { icon: Bot, value: "24/7", label: "Tuteur IA Nova", color: "green" },
-];
+
 
 const features = [
   {
@@ -262,14 +257,7 @@ export default function Welcome() {
               </Link>
             </motion.div>
 
-            <motion.div
-              variants={staggerContainer}
-              className="mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4"
-            >
-              {highlights.map((item) => (
-                <StatCard key={item.label} item={item} />
-              ))}
-            </motion.div>
+            
           </motion.div>
 
           <motion.div

@@ -9,7 +9,7 @@ EMBEDDING_MODEL = "nomic-embed-text"
 
 # LLM via Groq
 GROQ_API_KEY = settings.GROQ_API_KEY
-LLM_MODEL = "llama-3.3-70b-versatile"
+LLM_MODEL = "openai/gpt-oss-120b"
 
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50

@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { label: "Badges", path: "/badges", icon: ShieldCheck, roles: ["apprenant"] },
   { label: "Certificats", path: "/certificats", icon: Award, roles: ["admin", "responsable", "formateur", "apprenant"] },
   { label: "Mes apprenants", path: "/mes-apprenants", icon: GraduationCap, roles: ["formateur"] },
-  { label: "Historique apprenants", path: "/historique-apprenants", icon: History, roles: ["formateur"] },
   { label: "Mon historique", path: "/mon-historique", icon: History, roles: ["apprenant"] },
   { label: "Messagerie", path: "/messagerie", icon: MessageCircle, roles: ["formateur", "apprenant"] },
 ];

@@ -102,7 +102,10 @@ class ProgressionService:
         self.repository.update_inscription(inscription)
     def list_mes_formations(self, user_id):
         rows = self.repository.list_mes_formations(user_id)
-        return [{"id": r[0], "titre": r[1]} for r in rows]
+        return [
+        {"id": r[0], "titre": r[1], "progression_percent": r[2] or 0.0}
+        for r in rows
+    ]
     
 
     def complete_cours(self, cours_id: UUID, user_id: UUID):

@@ -88,8 +88,8 @@ export default function Users() {
             <thead className="bg-slate-50 text-ink-faint text-xs uppercase tracking-wider font-extrabold">
               <tr>
                 <th className="px-6 py-3">Utilisateur</th>
-                <th className="px-6 py-3">Rôle</th>
                 <th className="px-6 py-3">Présence</th>
+                <th className="px-6 py-3">Rôle</th>
                 <th className="px-6 py-3">Compte</th>
                 {canManage && <th className="px-6 py-3 text-right">Actions</th>}
               </tr>

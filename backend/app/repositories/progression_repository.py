@@ -63,7 +63,7 @@ class ProgressionRepository:
     def list_mes_formations(self, user_id):
         from app.models.formation import Formation
         return (
-        self.db.query(Formation.id, Formation.titre)
+        self.db.query(Formation.id, Formation.titre, Inscription.progression_percent)
         .join(Inscription, Inscription.formation_id == Formation.id)
         .filter(Inscription.user_id == user_id)
         .all()

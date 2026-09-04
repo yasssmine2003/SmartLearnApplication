@@ -47,7 +47,9 @@ class User(Base):
     age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=dict)
     is_online: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(
+    DateTime(timezone=True)
+)    
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 class LoginHistory(Base):

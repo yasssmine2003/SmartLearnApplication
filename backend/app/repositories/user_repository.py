@@ -1,11 +1,12 @@
 from typing import Optional
-from datetime import datetime, timezone, timedelta
 from uuid import UUID
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.user import User, UserRole
+from datetime import datetime, timedelta, timezone
+
 
 
 class UserRepository:
@@ -34,29 +35,48 @@ class UserRepository:
         return self.update(user)
 
     def list_users(
-        self,
-        skip: int = 0,
-        limit: int = 20,
-        role: Optional[UserRole] = None,
-        search: Optional[str] = None,
-        agence_id=None
-    ) -> tuple[list[User], int]:
+    self,
+    skip: int = 0,
+    limit: int = 20,
+    role: Optional[UserRole] = None,
+    search: Optional[str] = None,
+    agence_id=None
+) -> tuple[list[User], int]:
+
         query = self.db.query(User)
+
         if agence_id:
             query = query.filter(User.agence_id == agence_id)
+
         if role:
             query = query.filter(User.role == role)
 
         if search:
             pattern = f"%{search}%"
             query = query.filter(
-                or_(User.full_name.ilike(pattern), User.email.ilike(pattern))
+            or_(
+                User.full_name.ilike(pattern),
+                User.email.ilike(pattern)
             )
+        )
 
         total = query.count()
         users = query.offset(skip).limit(limit).all()
-        presence_limit = datetime.now(timezone.utc) - timedelta(minutes=2)
+
+        presence_limit = datetime.now(timezone.utc) - timedelta(minutes=5)
+
         for user in users:
-            if not user.last_seen_at or user.last_seen_at < presence_limit:
+            if user.last_seen_at is None:
                 user.is_online = False
+            else:
+                last_seen = user.last_seen_at
+
+            # Si la date venant de la DB est naive,
+            # on la considère comme étant en UTC
+                if last_seen.tzinfo is None:
+                    last_seen = last_seen.replace(tzinfo=timezone.utc)
+
+                if last_seen < presence_limit:
+                    user.is_online = False
+
         return users, total

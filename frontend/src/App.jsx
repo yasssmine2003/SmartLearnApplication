@@ -59,6 +59,8 @@ function App() {
                 <Route path="/agences" element={<Agences />} />
                 <Route path="/agences/:id" element={<AgenceDetail />} />
               </Route>
+              <Route path="/historique-apprenants" element={<HistoriqueApprenants />} />
+
 
               {/* Routes réservées admin + responsable uniquement */}
               <Route element={<RoleRoute allowedRoles={["admin", "responsable"]} />}>
